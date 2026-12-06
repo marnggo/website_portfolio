@@ -51,3 +51,5 @@ next-env.d.ts
 # all dot-folders (local tooling state) and scratch folders
 .*/
 /brand/
+
+!.github/
