@@ -9,7 +9,6 @@ import { getProject, nextProject, projects, type Project } from "@/data/projects
 import { u } from "@/lib/stage";
 
 // Every project page is prerendered from generateStaticParams; the whole page depends on the slug.
-export const instant = false;
 
 export function generateStaticParams() {
   return projects.map((p) => ({ slug: p.slug }));
