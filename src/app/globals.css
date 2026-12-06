@@ -1,0 +1,433 @@
+@import "tailwindcss";
+
+@theme {
+  /* The two motion curves; see src/lib/ease.ts. */
+  --ease-arrive: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-travel: cubic-bezier(0.37, 0, 0.63, 1);
+}
+
+@theme inline {
+  --font-outfit: var(--ff-outfit);
+  --font-inter: var(--ff-inter);
+  --font-oswald: var(--ff-oswald);
+  --color-brevity: #ff6a13;
+  --color-shader-studio: #5a1b4e;
+  --color-traffic-jam: #17715a;
+  --color-air-theremin: #c8321f;
+  --color-ai-search: #2f4bd8;
+  --color-splice: #e4e4de;
+  --color-muted: #868686;
+}
+
+:root {
+  /* 1 Figma px. Frames are 1440 x 1024; scale to fit the viewport. */
+  --u: min(calc(100vw / 1440), calc(100svh / 1024));
+  /* 1 phone px: 1 on a 390-wide phone, capped so a landscape phone does not blow the type up. */
+  --m: min(calc(100vw / 390), 1.5px);
+}
+
+html {
+  /* The loader hides the scrollbar; keep its gutter so pinned pans don't measure a wider page. */
+  scrollbar-gutter: stable;
+  background: #fff;
+  color: #000;
+}
+
+body {
+  font-family: var(--ff-inter), sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  overflow: clip;
+}
+
+/* HorizontalPan: a row of full-width panels once its pan is live. */
+.pan[data-pan="on"] {
+  container-type: inline-size;
+  /* clip, not hidden: a hidden box can still be scrolled sideways by focus, fighting the pan */
+  overflow: clip;
+}
+.pan[data-pan="on"] > [data-track] {
+  display: flex;
+  width: max-content;
+}
+.pan[data-pan="on"] > [data-track] > * {
+  flex: none;
+  width: 100cqw;
+}
+
+/* Footer contact dots: a ring that spreads from the dot and fades. */
+@keyframes ripple {
+  from {
+    opacity: 0.9;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 3;
+  }
+}
+
+/* Links and buttons give a little under the finger. */
+:where(a, button):active {
+  scale: 0.96;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-fade] {
+    opacity: 1 !important;
+    filter: none !important;
+    transition: none !important;
+  }
+}
+
+/* Hero: the two focal planes the pointer racks between. */
+.hero-plane {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform, opacity, filter;
+}
+.hero-plane > * {
+  pointer-events: auto;
+}
+/* A cut brings the new line in out of focus, like the reel it answers. */
+@keyframes hero-cut {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+  }
+}
+.hero-line {
+  display: inline-block;
+  animation: hero-cut 0.6s var(--ease-arrive);
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 0.15em;
+  transition: text-decoration-color 0.3s;
+}
+.hero-line:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Skill sets: the title, line and playground sharpen in when a skill is chosen. */
+.swap-in {
+  animation: hero-cut 0.6s var(--ease-arrive) both;
+}
+
+/* Skill sets: a new choice shoves the old title column out, the way the index sits (right) or back (left). */
+@keyframes shove-in-r {
+  from {
+    translate: 40% 0;
+    opacity: 0;
+  }
+}
+@keyframes shove-in-l {
+  from {
+    translate: -40% 0;
+    opacity: 0;
+  }
+}
+@keyframes shove-out-l {
+  to {
+    translate: -80% 0;
+    opacity: 0;
+  }
+}
+@keyframes shove-out-r {
+  to {
+    translate: 60% 0;
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+.shove-in-r {
+  animation: shove-in-r 0.7s var(--ease-arrive) both;
+}
+.shove-in-l {
+  animation: shove-in-l 0.7s var(--ease-arrive) both;
+}
+.shove-out-l {
+  animation: shove-out-l 0.5s var(--ease-arrive) both;
+}
+.shove-out-r {
+  animation: shove-out-r 0.5s var(--ease-arrive) both;
+}
+.pop-in {
+  transform-origin: left center;
+  animation: pop 0.5s var(--ease-arrive) 0.35s both;
+}
+
+/* Text fields in the playgrounds: an underline, nothing else. */
+.field {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 4px 0 6px;
+  border-bottom: 1px solid #000;
+  background: transparent;
+  outline: none;
+}
+.field:focus-visible {
+  border-bottom-width: 2px;
+  padding-bottom: 5px;
+}
+
+/* Meters: a hairline track, filled to the value, with a round knob. */
+.meter {
+  display: block;
+  width: 100%;
+  height: 20px;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.meter::-webkit-slider-runnable-track {
+  height: 1px;
+  background: linear-gradient(#000, #000) 0 / var(--fill) 100% no-repeat, rgb(0 0 0 / 0.25);
+}
+.meter::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border: 1.5px solid #000;
+  border-radius: 50%;
+  background: #fff;
+  transition: scale 0.3s var(--ease-arrive);
+}
+.meter:active::-webkit-slider-thumb {
+  scale: 1.3;
+}
+.meter::-moz-range-track {
+  height: 1px;
+  background: rgb(0 0 0 / 0.25);
+}
+.meter::-moz-range-progress {
+  height: 1px;
+  background: #000;
+}
+.meter::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid #000;
+  border-radius: 50%;
+  background: #fff;
+}
+.meter:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 4px;
+}
+
+/* The menu sentence: each word underlines under the pointer. */
+.nav-word {
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 0.3s;
+}
+.nav-word:hover,
+.nav-word:focus-visible {
+  text-decoration-color: currentColor;
+}
+/* Skills: the "click one" arrow leans toward the index now and then. */
+.hint-arrow {
+  animation: hint-lean 2.4s var(--ease-arrive) infinite;
+}
+@keyframes hint-lean {
+  0%, 60%, 100% { translate: 0 0; }
+  75% { translate: 4px 0; }
+}
+
+/* Menu: once, after the intro, each word hops in turn and flashes its underline, so it reads as something to press. */
+.menu-nudge .nav-word {
+  display: inline-block;
+}
+.menu-nudge .nav-word,
+.menu-nudge-box {
+  /* backwards, not both: once done, hover owns the underline again */
+  animation: nudge 0.8s var(--ease-arrive) backwards;
+  animation-delay: calc(var(--i, 0) * 120ms);
+}
+@keyframes nudge {
+  0%, 100% { translate: 0 0; text-decoration-color: transparent; }
+  30% { translate: 0 -0.5em; text-decoration-color: currentColor; }
+  55% { translate: 0 0; }
+  72% { translate: 0 -0.15em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint-arrow,
+  .menu-nudge .nav-word,
+  .menu-nudge-box,
+  .hero-line,
+  .swap-in,
+  .shove-in-r,
+  .shove-in-l,
+  .shove-out-l,
+  .shove-out-r,
+  .pop-in {
+    animation: none;
+  }
+}
+
+/* The project page's letterbox: its closed height (Slit animates it open inline). */
+.ph-d-slit {
+  height: calc(var(--u) * 431.331);
+}
+
+/* CursorHint: a pill that pops out beside the pointer over anything you can play with. */
+.cursor-hint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 90;
+  pointer-events: none;
+}
+.cursor-hint > span {
+  position: absolute;
+  top: 18px;
+  left: 14px;
+  display: block;
+  min-width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 999px;
+  background: #000;
+  box-shadow: 0 0 0 1.5px #fff;
+  color: #fff;
+  font: 700 0px/1 var(--ff-inter), sans-serif;
+  white-space: nowrap;
+  transform-origin: 0 0;
+  scale: 0;
+  transition:
+    scale 0.4s var(--ease-arrive),
+    height 0.25s var(--ease-arrive),
+    padding 0.25s var(--ease-arrive),
+    font-size 0.25s var(--ease-arrive);
+}
+.cursor-hint[data-state="dot"] > span {
+  scale: 1;
+}
+.cursor-hint[data-state="label"] > span {
+  scale: 1;
+  height: auto;
+  padding: 6px 12px 7px;
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cursor-hint > span {
+    transition: none;
+  }
+}
+
+/* ScrollProgress: a hairline across the top; difference blending keeps it legible on white and on project colours. */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 55;
+  width: 100%;
+  height: 3px;
+  background: #fff;
+  mix-blend-mode: difference;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+/* Phone layout. The desktop frames place everything inline in Figma px (--u); below md these move it to
+   the phone frames in "Mobile — Proposal" (--m), so the server-rendered page is already right on a phone. */
+@media (max-width: 767px) {
+  /* Loader */
+  .ph-pct { left: calc(var(--m) * 20) !important; top: calc(50% - var(--m) * 24) !important; font-size: calc(var(--m) * 32) !important; }
+  .ph-grow { left: calc(var(--m) * 94) !important; }
+  .ph-tail { width: calc(var(--m) * 94) !important; }
+
+  /* Hero: {MARN} on the line at full width, the reel hanging under it. */
+  .ph-hero-rule { right: 0 !important; }
+  .ph-hero-mark { left: calc(var(--m) * 14) !important; top: calc(50% - var(--m) * 114) !important; font-size: calc(var(--m) * 96) !important; }
+  .ph-hero-mark [data-brace] { font-size: calc(var(--m) * 96) !important; }
+  .ph-hero-mark [data-letters] { font-size: calc(var(--m) * 75) !important; }
+  .ph-reel { left: 0 !important; top: calc(50% + var(--m) * 6) !important; width: calc(var(--m) * 230) !important; height: calc(var(--m) * 150) !important; }
+  .ph-reel-type { font-size: calc(var(--m) * 40) !important; line-height: calc(var(--m) * 44) !important; }
+  .ph-hero-time { left: calc(var(--m) * 20) !important; top: calc(var(--m) * 20) !important; font-size: calc(var(--m) * 12) !important; }
+  .ph-hero-line { left: calc(var(--m) * 20) !important; top: calc(100% - var(--m) * 110) !important; width: calc(var(--m) * 260) !important; font-size: calc(var(--m) * 15) !important; }
+
+  /* Quote */
+  .ph-quote { height: auto !important; padding: calc(var(--m) * 96) 0; }
+  .ph-quote-text { padding-top: 0 !important; font-size: calc(var(--m) * 30) !important; }
+
+  /* Footer: the title above a high horizon, the contacts as its dots, {MARN} below. */
+  .ph-foot-rule { top: calc(50% - var(--m) * 122.5) !important; }
+  .ph-foot-title { left: calc(var(--m) * 18) !important; top: calc(50% - var(--m) * 329) !important; font-size: calc(var(--m) * 60) !important; }
+  .ph-foot-mark { left: calc(var(--m) * 14) !important; top: calc(50% + var(--m) * 80) !important; }
+  .ph-foot-mark [data-brace] { font-size: calc(var(--m) * 118) !important; }
+  .ph-foot-mark [data-letters] { font-size: calc(var(--m) * 92) !important; }
+  .ph-foot-copy { left: calc(var(--m) * 20) !important; right: auto !important; top: calc(100% - var(--m) * 40) !important; font-size: calc(var(--m) * 12) !important; text-align: left; }
+  .ph-link { width: calc(var(--m) * 120) !important; --fs: calc(var(--m) * 22) !important; --lh: calc(var(--m) * 30) !important; --nudge: calc(var(--m) * 4) !important; }
+  .ph-link > span { gap: calc(var(--m) * 8) !important; }
+  .ph-link [data-dot] { width: calc(var(--m) * 22) !important; height: calc(var(--m) * 22) !important; }
+  .ph-link-1 { left: calc(var(--m) * 15) !important; }
+  .ph-link-2 { left: calc(var(--m) * 135) !important; }
+  .ph-link-3 { left: calc(var(--m) * 255) !important; }
+  .ph-up { top: calc(50% - var(--m) * 171) !important; }
+
+  /* Project circle view: the circle on the line, name and number above it, summary and caption below, the
+     verb heading the screen and the two pills at the foot. --c shrinks the circle on short screens. */
+  :root { --c: min(calc(var(--m) * 300), 34svh); }
+  .ph-cs-circle { left: 50% !important; top: calc(50% - var(--c) / 2) !important; width: var(--c) !important; height: var(--c) !important; }
+  .ph-cs-back { left: calc(var(--m) * 20) !important; top: calc(var(--m) * 16) !important; font-size: calc(var(--m) * 13) !important; }
+  .ph-cs-verb { left: calc(var(--m) * 16) !important; top: calc(var(--m) * 58) !important; font-size: calc(var(--m) * 56) !important; }
+  .ph-cs-name { left: calc(var(--m) * 20) !important; top: calc(50% - var(--c) / 2 - var(--m) * 20) !important; translate: 0 -100%; width: calc(var(--m) * 200) !important; font-size: calc(var(--m) * 28) !important; }
+  .ph-cs-num { right: calc(var(--m) * 20) !important; top: calc(50% - var(--c) / 2 - var(--m) * 20) !important; translate: 0 -100%; width: calc(var(--m) * 140) !important; font-size: calc(var(--m) * 28) !important; }
+  .ph-cs-sum { left: calc(var(--m) * 20) !important; top: calc(50% + var(--c) / 2 + var(--m) * 20) !important; width: calc(var(--m) * 210) !important; font-size: calc(var(--m) * 13) !important; }
+  .ph-cs-cap { right: calc(var(--m) * 20) !important; top: calc(50% + var(--c) / 2 + var(--m) * 20) !important; width: calc(var(--m) * 120) !important; font-size: calc(var(--m) * 13) !important; }
+  .ph-cs-more { right: auto !important; left: calc(var(--m) * 20) !important; top: calc(100% - var(--m) * 56) !important; font-size: calc(var(--m) * 13) !important; }
+  .ph-cs-next { right: calc(var(--m) * 20) !important; top: calc(100% - var(--m) * 56) !important; font-size: calc(var(--m) * 13) !important; }
+
+  /* Project details: one column, in phone px. */
+  .ph-d { --u: var(--m) !important; }
+  .ph-d-back { left: calc(var(--m) * 20) !important; }
+  .ph-d-head { height: auto !important; flex-direction: column; align-items: flex-start; padding: calc(var(--m) * 32) calc(var(--m) * 20) 0 !important; }
+  .ph-d-title { font-size: calc(var(--m) * 44) !important; white-space: normal; }
+  .ph-d-intro { width: auto !important; margin: calc(var(--m) * 12) 0 calc(var(--m) * 8) !important; font-size: calc(var(--m) * 15) !important; }
+  .ph-d-slit:not([data-open]) { height: calc(var(--m) * 220) !important; }
+  .ph-d-slit { margin-top: calc(var(--m) * 16) !important; }
+  .ph-d-points { width: auto !important; margin: calc(var(--m) * 40) calc(var(--m) * 20) 0 !important; font-size: calc(var(--m) * 16) !important; text-align: left; }
+  .ph-d-shots { flex-direction: column; align-items: center; gap: calc(var(--m) * 40); margin-top: calc(var(--m) * 48) !important; padding: 0 calc(var(--m) * 20); }
+  .ph-d-shots > * { width: 100%; }
+  .ph-d-fig { width: 100% !important; font-size: calc(var(--m) * 14) !important; }
+  .ph-d-shot { width: 100% !important; height: auto !important; }
+  .ph-d-cap { width: auto !important; }
+  .ph-d-note { margin: calc(var(--m) * 32) calc(var(--m) * 20) 0 !important; }
+  .ph-d-foot { flex-direction: column; gap: calc(var(--m) * 28); padding: calc(var(--m) * 56) calc(var(--m) * 20) calc(var(--m) * 40) !important; }
+  .ph-d-next { margin-top: 0 !important; font-size: calc(var(--m) * 22) !important; }
+  .ph-d-foot > p > span:last-child { width: auto !important; flex: 1; }
+
+  /* At 16px or more, iOS does not zoom the page when a field takes focus. */
+  .field { font-size: max(16px, 1em); }
+  .ph-down { top: calc(50% - var(--m) * 133) !important; }
+}
+
+/* PhoneWork: the hairline that runs across the highlighted project until the cycle moves on. */
+.cycle-clock {
+  width: 100%;
+  transform-origin: left;
+  animation: cycle-clock var(--cycle, 4.5s) linear both;
+}
+@keyframes cycle-clock {
+  from { scale: 0 1; }
+  to { scale: 1 1; }
+}
