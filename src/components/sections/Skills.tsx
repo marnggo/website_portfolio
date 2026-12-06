@@ -170,8 +170,8 @@ export function Skills() {
             Skill sets
           </button>
         )}
-        {/* Phone: the intro holds the back link's room, so its title and line start where a skill's do. */}
-        {!skill && phone && <div aria-hidden style={{ height: u(44) }} />}
+        {/* The intro holds the back link's room, so its title and line start where a skill's do and a pick only shoves sideways. */}
+        {!skill && <div aria-hidden style={{ height: u(44) }} />}
         <h2 className="font-outfit font-bold leading-[1.26] whitespace-nowrap" style={{ fontSize: phone ? m(48) : u(101.62) }}>
           {skill ? (
             <>
@@ -179,20 +179,18 @@ export function Skills() {
               <br />
               {skill.title[1]}
             </>
-          ) : phone ? (
+          ) : (
             <>
               SKILL
               <br />
               SETS
             </>
-          ) : (
-            "SKILL SETS"
           )}
         </h2>
         <p className="font-inter leading-[1.4]" style={
             phone
               ? { fontSize: m(15), width: m(350), marginTop: m(10), minHeight: "4.2em" } // three lines: the row under it stays put
-              : { fontSize: u(20), width: u(535), marginTop: u(20), marginLeft: u(6), textIndent: skill ? 0 : "1.25em" }
+              : { fontSize: u(20), width: u(535), marginTop: u(20), marginLeft: u(6) }
           }>
           {skill ? skill.text : INTRO}
         </p>

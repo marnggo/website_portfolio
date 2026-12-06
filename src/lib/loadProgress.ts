@@ -32,7 +32,7 @@ export const LOAD_PROGRESS = `(function () {
     shown = Math.max(shown, Math.min(r, shown + Math.min(0.8, Math.max(0.25, (r - shown) * 0.08)))); // at most 0.8 a frame, so no number is skipped
     var v = Math.floor(shown);
     pct.textContent = v + "%";
-    var bar = pct.parentNode;
+    var bar = pct.parentNode.parentNode;
     bar.setAttribute("aria-valuenow", String(v));
     if (shown >= 100) { w.__loadDone = true; w.dispatchEvent(new Event("load-done")); return; }
     requestAnimationFrame(tick);

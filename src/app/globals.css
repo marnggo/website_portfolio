@@ -89,16 +89,22 @@ body {
   }
 }
 
-/* Hero: the two focal planes the pointer racks between. */
-.hero-plane {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  will-change: transform, opacity, filter;
+/* Loader count: FadeContent's blur fade, run from first paint (before React). No fill, so the exit tween owns opacity after. */
+@keyframes fade-blur-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+  }
 }
-.hero-plane > * {
-  pointer-events: auto;
+.fade-blur-in {
+  animation: fade-blur-in 1s var(--ease-arrive);
 }
+@media (prefers-reduced-motion: reduce) {
+  .fade-blur-in {
+    animation: none;
+  }
+}
+
 /* A cut brings the new line in out of focus, like the reel it answers. */
 @keyframes hero-cut {
   from {
@@ -353,15 +359,12 @@ body {
   /* Loader */
   .ph-pct { left: calc(var(--m) * 20) !important; top: calc(50% - var(--m) * 24) !important; font-size: calc(var(--m) * 32) !important; }
 
-  /* Hero: {MARN} on the line at full width, the reel hanging under it. */
-  .ph-hero-rule { right: 0 !important; }
-  .ph-hero-mark { left: calc(var(--m) * 14) !important; top: calc(50% - var(--m) * 114) !important; font-size: calc(var(--m) * 96) !important; }
-  .ph-hero-mark [data-brace] { font-size: calc(var(--m) * 96) !important; }
-  .ph-hero-mark [data-letters] { font-size: calc(var(--m) * 75) !important; }
-  .ph-reel { left: 0 !important; top: calc(50% + var(--m) * 6) !important; width: calc(var(--m) * 230) !important; height: calc(var(--m) * 150) !important; }
-  .ph-reel-type { font-size: calc(var(--m) * 40) !important; line-height: calc(var(--m) * 44) !important; }
+  /* Hero: the statement on the line at full width, the list hanging under it. */
+  .ph-hero-head { left: calc(var(--m) * 20) !important; right: calc(var(--m) * 20) !important; bottom: calc(50% + var(--m) * 6) !important; }
+  .ph-hero-list { left: calc(var(--m) * 20) !important; top: calc(50% + var(--m) * 12) !important; }
+  .ph-hero-item { font-size: calc(var(--m) * 30) !important; }
+  .ph-hero-desc { font-size: calc(var(--m) * 14) !important; max-width: calc(var(--m) * 300) !important; }
   .ph-hero-time { left: calc(var(--m) * 20) !important; top: calc(var(--m) * 20) !important; font-size: calc(var(--m) * 12) !important; }
-  .ph-hero-line { left: calc(var(--m) * 20) !important; top: calc(100% - var(--m) * 110) !important; width: calc(var(--m) * 260) !important; font-size: calc(var(--m) * 15) !important; }
 
   /* Quote */
   .ph-quote { height: auto !important; padding: calc(var(--m) * 96) 0; }

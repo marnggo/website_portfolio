@@ -4,22 +4,22 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { FadeContent } from "@/components/FadeContent";
-import { HeroMark } from "@/components/HeroMark";
-import { Rule } from "@/components/Rule";
-import { Shuffle, type ShuffleControl } from "@/components/Shuffle";
+import { introDone } from "@/lib/intro";
 import { scrollToId } from "@/lib/scrollTarget";
-import { at } from "@/lib/stage";
+import { at, u } from "@/lib/stage";
 import { ARRIVE } from "@/lib/ease";
 
 gsap.registerPlugin(useGSAP);
 
-// Each reel word's line, taken from its skill panel.
-const LINES: Record<string, string> = {
-  DEV: "Next.js and TypeScript products, with tests.",
-  DESIGN: "Interfaces and prototypes, designed and built by the same person.",
-  GRAPHICS: "Posters, type and motion, and the shaders that draw them.",
-  AI: "AI workflows that people can pause, edit and check.",
-};
+// What I make, each with its line: the list finishes the statement above the horizon.
+const ITEMS = [
+  { word: "INTERFACES", line: "Interfaces and prototypes, designed and built by the same person." },
+  { word: "SOFTWARE", line: "Software for the web and mobile, in whatever stack the job needs, with tests." },
+  { word: "POSTERS & TYPE", line: "Posters, type and motion, and the shaders that draw them." },
+  { word: "AI WORKFLOWS", line: "AI workflows that you can pause, edit and check." },
+];
+const NEXT_AFTER = 3200; // ms an item holds before the list moves on by itself
+const STRING_ROOM = 120; // Figma px the horizon can flex above and below its rest
 
 const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Manila", hour: "2-digit", minute: "2-digit" });
 
@@ -35,90 +35,129 @@ function useManilaTime() {
   return time;
 }
 
-const smooth = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-
 /**
- * Frame "Direction B — Title card": {MARN} sits on the horizon, the reel further along the same line.
- * The pointer is the camera: across racks focus between the name and the reel, up and down tilts the
- * two planes at different depths, and a click cuts to the next discipline,
- * whose line (a link to the work) takes the lower right.
+ * Frame "Statement": "{MARN} DESIGNS AND BUILDS-" stands on the horizon, and the list under it finishes
+ * the sentence in the Work index's style. The horizon is a string: it leans toward the pointer as it
+ * passes and is plucked by a click, which also moves the list on. Hovering the name springs its braces.
  */
 export function Hero() {
   const root = useRef<HTMLElement>(null);
-  const namePlane = useRef<HTMLDivElement>(null);
-  const reelPlane = useRef<HTMLDivElement>(null);
-  const control = useRef<ShuffleControl | null>(null);
-  const pullToReel = useRef<() => void>(() => {});
-  const [word, setWord] = useState("DESIGN");
-  const line = LINES[word] ?? LINES.DESIGN;
+  const head = useRef<HTMLHeadingElement>(null);
+  const line = useRef<SVGPathElement>(null);
+  const pluckRef = useRef<(x: number) => void>(() => {});
+  const [i, setI] = useState(0);
+  const held = useRef(false);
   const time = useManilaTime();
+
+  // Fit "{MARN} DESIGNS" to the width; "AND BUILDS-" takes the same size.
+  useEffect(() => {
+    const el = head.current!;
+    const [first, second] = Array.from(el.children) as HTMLElement[];
+    const fit = () => {
+      first.style.fontSize = "100px";
+      const size = `${(100 * el.clientWidth) / first.scrollWidth}px`;
+      first.style.fontSize = second.style.fontSize = size;
+    };
+    fit();
+    document.fonts.ready.then(fit);
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // The list moves on by itself unless the pointer is resting on it; any change restarts the wait.
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setTimeout(() => !held.current && setI((n) => (n + 1) % ITEMS.length), NEXT_AFTER);
+    return () => clearTimeout(id);
+  }, [i]);
 
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         const el = root.current!;
-        const [name, reel] = [namePlane.current!, reelPlane.current!];
-        // focus: 0 on the name, 1 on the reel. depth: 0 when nobody is aiming, so both stay sharp.
-        const cam = { focus: 0.5, depth: 0, tx: 0, ty: 0 };
-        const goal = { ...cam };
-        let lockUntil = 0;
-        let touch = false;
-
-        const apply = () => {
-          const unit = Math.min(el.clientWidth / 1440, el.clientHeight / 1024);
-          const softName = cam.depth * cam.focus;
-          const softReel = cam.depth * (1 - cam.focus);
-          // The name is the foreground plane, so it travels furthest.
-          gsap.set(name, { x: -cam.tx * 28 * unit, y: -cam.ty * 20 * unit, opacity: 1 - 0.6 * softName, filter: `blur(${5 * softName * unit}px)` });
-          gsap.set(reel, { x: -cam.tx * 10 * unit, y: -cam.ty * 8 * unit, opacity: 1 - 0.65 * softReel, filter: `blur(${6 * softReel * unit}px)` });
+        const path = line.current!;
+        const svg = path.ownerSVGElement!;
+        let W = 0, H = 0;
+        let flat = false;
+        const size = () => {
+          W = svg.clientWidth;
+          H = svg.clientHeight;
+          svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+          flat = false;
         };
-        const go = () => gsap.to(cam, { ...goal, duration: 0.8, ease: ARRIVE, overwrite: true, onUpdate: apply });
-        const rest = () => {
-          Object.assign(goal, { depth: 0, tx: 0, ty: 0 });
-          go();
-        };
+        size();
+        const ro = new ResizeObserver(size);
+        ro.observe(svg);
 
+        // bend: how far the string leans toward the pointer, at px. pluck: a damped ring from a click at cx.
+        const s = { px: 0, bend: 0, goal: 0, cx: 0, amp: 0, t0: 0 };
         const move = (e: PointerEvent) => {
-          touch = e.pointerType !== "mouse";
-          const r = el.getBoundingClientRect();
-          const nx = (e.clientX - r.left) / r.width;
-          Object.assign(goal, { tx: nx - 0.5, ty: (e.clientY - r.top) / r.height - 0.5, depth: 1 });
-          if (performance.now() > lockUntil) goal.focus = smooth(0.4, 0.6, nx);
-          go();
-
+          const r = svg.getBoundingClientRect();
+          const dy = e.clientY - (r.top + r.height / 2);
+          const reach = el.clientHeight * 0.3;
+          s.px = e.clientX - r.left;
+          // Strongest a little off the line, nothing beyond reach: a finger near a string, not a magnet.
+          s.goal = gsap.utils.clamp(-H * 0.4, H * 0.4, dy * 0.35 * Math.max(0, 1 - Math.abs(dy) / reach));
+        };
+        const leave = () => void (s.goal = 0);
+        pluckRef.current = (x) => {
+          const r = svg.getBoundingClientRect();
+          s.cx = x - r.left;
+          s.amp = H * 0.28;
+          s.t0 = performance.now();
         };
 
-        // A cut pulls focus onto the reel while the new word lands.
-        pullToReel.current = () => {
-          lockUntil = performance.now() + 1100;
-          Object.assign(goal, { focus: 1, depth: 1 });
-          go();
-          if (touch) gsap.delayedCall(1.4, rest);
+        const draw = () => {
+          s.bend += (s.goal - s.bend) * 0.1;
+          const t = (performance.now() - s.t0) / 1000;
+          const ring = s.amp * Math.sin(t * Math.PI * 2 * 3) * Math.exp(-t * 3.2);
+          if (Math.abs(s.bend) < 0.05 && Math.abs(ring) < 0.05) {
+            if (!flat) path.setAttribute("d", `M0 ${H / 2}H${W}`);
+            flat = true;
+            return;
+          }
+          flat = false;
+          const w1 = W * 0.09, w2 = W * 0.2;
+          let d = "";
+          for (let k = 0; k <= 96; k++) {
+            const x = (k / 96) * W;
+            const y = H / 2 + s.bend * Math.exp(-(((x - s.px) / w1) ** 2)) + ring * Math.exp(-(((x - s.cx) / w2) ** 2));
+            d += `${k ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+          }
+          path.setAttribute("d", d);
         };
-        const down = (e: PointerEvent) => void (touch = e.pointerType !== "mouse");
-        const focusIn = () => {
-          Object.assign(goal, { focus: 1, depth: 1 });
-          go();
-        };
-
+        gsap.ticker.add(draw);
         el.addEventListener("pointermove", move);
-        el.addEventListener("pointerdown", down);
-        el.addEventListener("pointerleave", rest);
-        reel.addEventListener("focusin", focusIn);
-        reel.addEventListener("focusout", rest);
+        el.addEventListener("pointerleave", leave);
+
+        // The horizon draws in from the left as the loader hands over.
+        gsap.set(svg, { scaleX: 0, transformOrigin: "left center" });
+        let live = true;
+        introDone.then(() => void (live && gsap.to(svg, { scaleX: 1, duration: 1.6, ease: ARRIVE })));
+
+        // Hovering the name springs its braces open; leaving snaps them shut.
+        const h = head.current!;
+        const [open, close] = gsap.utils.toArray<HTMLElement>("[data-brace]", h);
+        const spring = (to: number, ease: string) => {
+          gsap.to(open, { xPercent: -to, rotation: -to / 4, duration: 0.7, ease, overwrite: "auto" });
+          gsap.to(close, { xPercent: to, rotation: to / 4, duration: 0.7, ease, overwrite: "auto" });
+        };
+        const enter = () => spring(28, "back.out(2.5)");
+        const exit = () => spring(0, "elastic.out(1.2, 0.35)");
+        h.addEventListener("pointerenter", enter);
+        h.addEventListener("pointerleave", exit);
+
         return () => {
+          live = false;
+          ro.disconnect();
+          gsap.ticker.remove(draw);
           el.removeEventListener("pointermove", move);
-          el.removeEventListener("pointerdown", down);
-          el.removeEventListener("pointerleave", rest);
-          reel.removeEventListener("focusin", focusIn);
-          reel.removeEventListener("focusout", rest);
-          gsap.killTweensOf(cam);
-          gsap.set([name, reel], { clearProps: "transform,opacity,filter" });
-          pullToReel.current = () => {};
+          el.removeEventListener("pointerleave", leave);
+          h.removeEventListener("pointerenter", enter);
+          h.removeEventListener("pointerleave", exit);
+          pluckRef.current = () => {};
         };
       });
       return () => mm.revert();
@@ -126,48 +165,77 @@ export function Hero() {
     { scope: root },
   );
 
-  // Any click in the hero is a cut, except on a link, which goes where it says.
-  const cut = (e: MouseEvent) => {
-    if ((e.target as Element).closest("a")) return;
-    control.current?.cut();
-    pullToReel.current();
+  // Every click plucks the horizon; a click that is not on a link or the list also moves the list on.
+  const click = (e: MouseEvent) => {
+    pluckRef.current(e.clientX);
+    if ((e.target as Element).closest("a, button")) return;
+    setI((n) => (n + 1) % ITEMS.length);
+  };
+  const pick = (n: number) => {
+    held.current = true;
+    setI(n);
   };
 
   return (
-    <section ref={root} id="top" className="stage select-none bg-white" aria-label="Intro" onClick={cut}>
-      <Rule x1={0} x2={876} anchor="r" className="ph-hero-rule" />
-      <Rule x1={1276} x2={1440} anchor="r" className="max-md:hidden" />
-      <div ref={namePlane} className="hero-plane">
-        <HeroMark />
-      </div>
-      <div ref={reelPlane} className="hero-plane">
-        <Shuffle controlRef={control} onWord={setWord} />
-        <button type="button" aria-label="Show the next discipline" className="ph-reel absolute" style={at({ lr: 852, cy: 380, w: 448, h: 264 })} />
-      </div>
-      <FadeContent afterIntro delay={250} className="ph-hero-time" style={at({ l: 40, t: 32, fs: 18 })}>
+    <section ref={root} id="top" className="stage select-none bg-white" aria-label="Intro" onClick={click}>
+      <svg aria-hidden viewBox="0 0 100 2" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 w-full overflow-visible" style={{ top: `calc(50% - ${u(STRING_ROOM)})`, height: u(STRING_ROOM * 2) }}>
+        {/* A flat line until the string's draw loop takes over (and for good under reduced motion). */}
+        <path ref={line} d="M0 1H100" vectorEffect="non-scaling-stroke" stroke="#000" strokeWidth={1} fill="none" />
+      </svg>
+
+      <FadeContent afterIntro blur className="ph-hero-head" style={{ position: "absolute", left: u(40), right: u(40), bottom: `calc(50% + ${u(10)})` }}>
+        <h1 ref={head} data-cursor="hello" className="font-outfit font-bold uppercase leading-[0.95]">
+          <span className="block w-max whitespace-nowrap">
+            <span data-brace className="inline-block">{"{"}</span>MARN<span data-brace className="inline-block">{"}"}</span> DESIGNS
+          </span>
+          {/* The hyphen leaves the sentence hanging; the list below finishes it. */}
+          <span className="block whitespace-nowrap">AND BUILDS-</span>
+        </h1>
+      </FadeContent>
+
+      <FadeContent afterIntro blur delay={200} className="ph-hero-list" style={{ position: "absolute", left: "50%", top: `calc(50% + ${u(20)})` }}>
+        <ul className="font-outfit uppercase" onPointerLeave={() => (held.current = false)}>
+          {ITEMS.map((it, n) => (
+            <li key={it.word}>
+              <button
+                type="button"
+                aria-pressed={n === i}
+                onPointerEnter={() => pick(n)}
+                onFocus={() => pick(n)}
+                onBlur={() => (held.current = false)}
+                className={`ph-hero-item whitespace-nowrap leading-[1.2] transition-colors duration-300 ${n === i ? "font-black text-black" : "font-normal text-muted hover:text-black/60"}`}
+                style={{ fontSize: u(44) }}
+              >
+                {it.word}
+              </button>
+              {n === i && (
+                <p className="ph-hero-desc font-inter normal-case leading-[1.4]" style={{ fontSize: u(18), maxWidth: u(440), paddingBottom: u(8) }}>
+                  <a
+                    href="#work"
+                    data-cursor="open"
+                    className="hero-line"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      scrollToId("work");
+                    }}
+                  >
+                    {it.line}
+                  </a>
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </FadeContent>
+
+      <FadeContent afterIntro blur delay={350} className="ph-hero-time" style={at({ l: 40, t: 32, fs: 18 })}>
         <p className="font-inter leading-[1.4] tabular-nums">
           Philippines{time && <>, <time>{time}</time></>}
           <br />
           Working globally.
         </p>
       </FadeContent>
-      <FadeContent afterIntro delay={150} className="ph-hero-line" style={at({ lr: 900, b: 770, w: 500, fs: 32 })}>
-        <p aria-live="polite" className="font-inter leading-[1.25]">
-          <a
-            key={word}
-            href="#work"
-            data-cursor="open"
-            className="hero-line"
-            onClick={(e) => {
-              e.preventDefault();
-              scrollToId("work");
-            }}
-          >
-            {line}
-          </a>
-        </p>
-      </FadeContent>
-      <FadeContent afterIntro delay={400} className="max-md:hidden" style={at({ l: 40, b: 969, fs: 18 })}>
+      <FadeContent afterIntro blur delay={450} className="max-md:hidden" style={at({ l: 40, b: 969, fs: 18 })}>
         <p className="font-inter leading-[1.4]">© 2026 Marione Galman. All rights reserved.</p>
       </FadeContent>
     </section>

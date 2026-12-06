@@ -36,7 +36,7 @@ export function Loading() {
       const html = document.documentElement;
       html.style.overflow = "hidden";
       const el = root.current!;
-      const pct = el.querySelector<HTMLElement>("[data-pct]")!;
+      const pct = el.querySelector<HTMLElement>("[data-pct-box]")!;
       // The count itself runs from <head> (lib/loadProgress), so it is honest from the first frame; this plays the hand-off.
       const tl = gsap.timeline({
         paused: true,
@@ -74,8 +74,11 @@ export function Loading() {
       suppressHydrationWarning // the head script updates the count and line before React takes over
       className="fixed inset-0 z-[60] bg-white motion-reduce:hidden"
     >
-      <p data-pct suppressHydrationWarning className="ph-pct font-oswald tabular-nums font-bold leading-[1.482]" style={at({ l: 131, cy: 476, fs: 49.334 })}>
-        0%
+      {/* The count fades in like the rest of the site (FadeContent's blur), on its own span so the exit tween keeps the box. */}
+      <p data-pct-box className="ph-pct font-oswald tabular-nums font-bold leading-[1.482]" style={at({ l: 131, cy: 476, fs: 49.334 })}>
+        <span data-pct suppressHydrationWarning className="fade-blur-in inline-block">
+          0%
+        </span>
       </p>
     </div>
   );
