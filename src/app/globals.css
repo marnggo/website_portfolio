@@ -352,8 +352,6 @@ body {
 @media (max-width: 767px) {
   /* Loader */
   .ph-pct { left: calc(var(--m) * 20) !important; top: calc(50% - var(--m) * 24) !important; font-size: calc(var(--m) * 32) !important; }
-  .ph-grow { left: calc(var(--m) * 94) !important; }
-  .ph-tail { width: calc(var(--m) * 94) !important; }
 
   /* Hero: {MARN} on the line at full width, the reel hanging under it. */
   .ph-hero-rule { right: 0 !important; }

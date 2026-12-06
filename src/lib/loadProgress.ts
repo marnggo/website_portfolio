@@ -1,7 +1,7 @@
 /**
  * Runs inline in <head>, before React, so the loader's percentage tracks the real download from the first frame:
  * the page's scripts and stylesheets (by their Resource Timing entries), its eager images, the fonts and the
- * window's load event. It drives the counter and the line itself, then sets `window.__loadDone` and fires
+ * window's load event. It drives the counter itself, then sets `window.__loadDone` and fires
  * "load-done" for <Loading> to play the hand-off. Plain ES5 in a string: it must run before any bundle.
  */
 export const LOAD_PROGRESS = `(function () {
@@ -29,13 +29,11 @@ export const LOAD_PROGRESS = `(function () {
     if (!pct) { if (document.readyState !== "complete") requestAnimationFrame(tick); return; }
     var r = real() * 100;
     // Eased toward the real share and never past it, so it reads smoothly but never claims more than has loaded.
-    shown = Math.max(shown, Math.min(r, shown + Math.max(0.6, (r - shown) * 0.12)));
+    shown = Math.max(shown, Math.min(r, shown + Math.min(0.8, Math.max(0.25, (r - shown) * 0.08)))); // at most 0.8 a frame, so no number is skipped
     var v = Math.floor(shown);
     pct.textContent = v + "%";
     var bar = pct.parentNode;
     bar.setAttribute("aria-valuenow", String(v));
-    var grow = bar.querySelector("[data-grow]");
-    if (grow) grow.style.transform = "scaleX(" + shown / 100 + ")";
     if (shown >= 100) { w.__loadDone = true; w.dispatchEvent(new Event("load-done")); return; }
     requestAnimationFrame(tick);
   }

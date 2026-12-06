@@ -4,7 +4,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useRef, useState } from "react";
 import { finishIntro } from "@/lib/intro";
-import { at, u } from "@/lib/stage";
+import { at } from "@/lib/stage";
 import { ARRIVE, TRAVEL } from "@/lib/ease";
 
 gsap.registerPlugin(useGSAP);
@@ -18,7 +18,7 @@ function landedOnHome() {
   return new URL(nav?.name ?? location.href).pathname === "/";
 }
 
-/** Frame "Loading" (68:25): counts the real load to 100% while the line grows, then hands the line to the hero. */
+/** Frame "Loading" (68:25): counts the real load to 100%, then fades out to the hero. */
 export function Loading() {
   const root = useRef<HTMLDivElement>(null);
   const [done, setDone] = useState(false);
@@ -50,9 +50,8 @@ export function Loading() {
       const play = () => tl.play();
       if ((window as { __loadDone?: boolean }).__loadDone) play();
       else window.addEventListener("load-done", play, { once: true });
-      tl.to(pct, { autoAlpha: 0, y: -12, duration: 0.3, ease: TRAVEL })
-        .to("[data-tail]", { scaleX: 1, duration: 0.45, ease: ARRIVE }, "<0.1")
-        .to(el, { autoAlpha: 0, duration: 0.5, ease: ARRIVE });
+      tl.to(pct, { autoAlpha: 0, y: -12, duration: 0.4, ease: TRAVEL })
+        .to(el, { autoAlpha: 0, duration: 0.5, ease: ARRIVE }, "<0.15");
 
       return () => {
         window.removeEventListener("load-done", play);
@@ -78,14 +77,6 @@ export function Loading() {
       <p data-pct suppressHydrationWarning className="ph-pct font-oswald tabular-nums font-bold leading-[1.482]" style={at({ l: 131, cy: 476, fs: 49.334 })}>
         0%
       </p>
-      <div data-line className="absolute inset-x-0" style={{ top: `calc(50% - ${u(0.2)})`, height: `max(1px, ${u(1)})` }}>
-        {/* Faint track so the line exists from the first frame and the fill reads as progress. */}
-        <div className="absolute inset-0 bg-black/10" />
-        {/* Grows from the percentage to the right edge: the hero's line frame starts at x 254. */}
-        <div data-grow suppressHydrationWarning className="ph-grow absolute inset-y-0 right-0 origin-left scale-x-0 bg-black" style={{ left: u(254) }} />
-        {/* Closes the gap back to the left edge at hand-off. */}
-        <div data-tail className="ph-tail absolute inset-y-0 left-0 origin-right scale-x-0 bg-black" style={{ width: u(254) }} />
-      </div>
     </div>
   );
 }
