@@ -52,8 +52,6 @@ export function Loading() {
       else window.addEventListener("load-done", play, { once: true });
       tl.to(pct, { autoAlpha: 0, y: -12, duration: 0.3, ease: TRAVEL })
         .to("[data-tail]", { scaleX: 1, duration: 0.45, ease: ARRIVE }, "<0.1")
-        // The 0.4px loader line thickens to the hero's 1px line, then the hero shows through.
-        .to("[data-line]", { scaleY: 2.5, duration: 0.3, ease: ARRIVE }, "<")
         .to(el, { autoAlpha: 0, duration: 0.5, ease: ARRIVE });
 
       return () => {
@@ -77,10 +75,12 @@ export function Loading() {
       suppressHydrationWarning // the head script updates the count and line before React takes over
       className="fixed inset-0 z-[60] bg-white motion-reduce:hidden"
     >
-      <p data-pct suppressHydrationWarning className="ph-pct font-oswald font-bold leading-[1.482]" style={at({ l: 131, cy: 476, fs: 49.334 })}>
+      <p data-pct suppressHydrationWarning className="ph-pct font-oswald tabular-nums font-bold leading-[1.482]" style={at({ l: 131, cy: 476, fs: 49.334 })}>
         0%
       </p>
-      <div data-line className="absolute inset-x-0" style={{ top: `calc(50% - ${u(0.2)})`, height: `max(0.5px, ${u(0.4)})` }}>
+      <div data-line className="absolute inset-x-0" style={{ top: `calc(50% - ${u(0.2)})`, height: `max(1px, ${u(1)})` }}>
+        {/* Faint track so the line exists from the first frame and the fill reads as progress. */}
+        <div className="absolute inset-0 bg-black/10" />
         {/* Grows from the percentage to the right edge: the hero's line frame starts at x 254. */}
         <div data-grow suppressHydrationWarning className="ph-grow absolute inset-y-0 right-0 origin-left scale-x-0 bg-black" style={{ left: u(254) }} />
         {/* Closes the gap back to the left edge at hand-off. */}
