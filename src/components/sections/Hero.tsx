@@ -2,7 +2,7 @@
 
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { FadeContent } from "@/components/FadeContent";
 import { contactEmail } from "@/data/projects";
 import { introDone } from "@/lib/intro";
@@ -21,6 +21,8 @@ const ITEMS = [
 ];
 const NEXT_AFTER = 3200; // ms an item holds before the list moves on by itself
 const STRING_ROOM = 120; // Figma px the horizon can flex above and below its rest
+const HZ_DROP = 24; // Figma px the horizon sits below the centre line
+const HEAD_CLEAR = 150; // Figma px kept above the statement for the location text and the menu
 
 const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Manila", hour: "2-digit", minute: "2-digit" });
 
@@ -58,6 +60,8 @@ export function Hero() {
       first.style.fontSize = "100px";
       const size = `${(100 * el.clientWidth) / first.scrollWidth}px`;
       first.style.fontSize = second.style.fontSize = size;
+      // The horizon (--hz) reads this to keep the statement clear of the top-left text and the menu.
+      root.current!.style.setProperty("--head", `${el.offsetHeight}px`);
     };
     fit();
     document.fonts.ready.then(fit);
@@ -178,13 +182,13 @@ export function Hero() {
   };
 
   return (
-    <section ref={root} id="top" className="stage select-none bg-white" aria-label="Intro" onClick={click}>
-      <svg aria-hidden viewBox="0 0 100 2" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 w-full overflow-visible" style={{ top: `calc(50% - ${u(STRING_ROOM)})`, height: u(STRING_ROOM * 2) }}>
+    <section ref={root} id="top" className="stage ph-hero select-none bg-white" aria-label="Intro" onClick={click} style={{ "--hz": `max(calc(50% + ${u(HZ_DROP)}), calc(var(--head, 0px) + ${u(HEAD_CLEAR)}))` } as CSSProperties}>
+      <svg aria-hidden viewBox="0 0 100 2" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 w-full overflow-visible" style={{ top: `calc(var(--hz) - ${u(STRING_ROOM)})`, height: u(STRING_ROOM * 2) }}>
         {/* A flat line until the string's draw loop takes over (and for good under reduced motion). */}
         <path ref={line} d="M0 1H100" vectorEffect="non-scaling-stroke" stroke="#000" strokeWidth={1} fill="none" />
       </svg>
 
-      <FadeContent afterIntro blur className="ph-hero-head" style={{ position: "absolute", left: u(40), right: u(40), bottom: `calc(50% + ${u(10)})` }}>
+      <FadeContent afterIntro blur className="ph-hero-head" style={{ position: "absolute", left: u(40), right: u(40), bottom: `calc(100% - var(--hz) + ${u(10)})` }}>
         <h1 ref={head} data-cursor="hello" className="font-outfit font-bold uppercase leading-[0.95]">
           <span className="block w-max whitespace-nowrap">
             <span data-brace className="inline-block">{"{"}</span>MARN<span data-brace className="inline-block">{"}"}</span> DESIGNS
@@ -194,7 +198,7 @@ export function Hero() {
         </h1>
       </FadeContent>
 
-      <FadeContent afterIntro blur delay={200} className="ph-hero-list" style={{ position: "absolute", left: "50%", top: `calc(50% + ${u(20)})` }}>
+      <FadeContent afterIntro blur delay={200} className="ph-hero-list" style={{ position: "absolute", left: "50%", top: `calc(var(--hz) + ${u(20)})` }}>
         <ul className="font-outfit uppercase" onPointerLeave={() => (held.current = false)}>
           {ITEMS.map((it, n) => (
             <li key={it.word}>

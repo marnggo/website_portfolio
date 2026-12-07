@@ -360,6 +360,7 @@ body {
   .ph-pct { left: calc(var(--m) * 20) !important; top: calc(50% - var(--m) * 24) !important; font-size: calc(var(--m) * 32) !important; }
 
   /* Hero: the statement on the line at full width, the list hanging under it. */
+  .ph-hero { --hz: 50% !important; }
   .ph-hero-head { left: calc(var(--m) * 20) !important; right: calc(var(--m) * 20) !important; bottom: calc(50% + var(--m) * 6) !important; }
   .ph-hero-list { left: calc(var(--m) * 20) !important; top: calc(50% + var(--m) * 12) !important; }
   .ph-hero-item { font-size: calc(var(--m) * 30) !important; }
