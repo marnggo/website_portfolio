@@ -13,6 +13,7 @@ export function Rule({
   color = "#000",
   anchor,
   className,
+  base = "50%",
 }: {
   x1: number;
   x2: number;
@@ -21,6 +22,8 @@ export function Rule({
   color?: string;
   anchor?: "l" | "c" | "r";
   className?: string;
+  /** where y = 512 lands; a CSS length */
+  base?: string;
 }) {
   const at = (x: number) => (x <= 0 ? "0px" : x >= 1440 ? "100%" : xAt(x, anchor ?? (x < 720 ? "l" : "r")));
   return (
@@ -30,7 +33,7 @@ export function Rule({
       style={{
         left: at(x1),
         right: `calc(100% - ${at(x2)})`,
-        top: `calc(50% + ${u(y - 512 - weight / 2)})`,
+        top: `calc(${base} + ${u(y - 512 - weight / 2)})`,
         height: `max(1px, ${u(weight)})`,
         background: color,
       }}

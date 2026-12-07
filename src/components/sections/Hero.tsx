@@ -23,6 +23,7 @@ const NEXT_AFTER = 3200; // ms an item holds before the list moves on by itself
 const STRING_ROOM = 120; // Figma px the horizon can flex above and below its rest
 const HZ_DROP = 24; // Figma px the horizon sits below the centre line
 const HEAD_CLEAR = 150; // Figma px kept above the statement for the location text and the menu
+const HZ = `max(calc(50% + ${u(HZ_DROP)}), calc(var(--head, 0px) + ${u(HEAD_CLEAR)}))`;
 
 const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Manila", hour: "2-digit", minute: "2-digit" });
 
@@ -61,7 +62,10 @@ export function Hero() {
       const size = `${(100 * el.clientWidth) / first.scrollWidth}px`;
       first.style.fontSize = second.style.fontSize = size;
       // The horizon (--hz) reads this to keep the statement clear of the top-left text and the menu.
-      root.current!.style.setProperty("--head", `${el.offsetHeight}px`);
+      // Both go on the pan track so the work index's stub of the line meets the same horizon.
+      const track = root.current!.parentElement!;
+      track.style.setProperty("--head", `${el.offsetHeight}px`);
+      track.style.setProperty("--hz", HZ);
     };
     fit();
     document.fonts.ready.then(fit);
@@ -182,7 +186,7 @@ export function Hero() {
   };
 
   return (
-    <section ref={root} id="top" className="stage ph-hero select-none bg-white" aria-label="Intro" onClick={click} style={{ "--hz": `max(calc(50% + ${u(HZ_DROP)}), calc(var(--head, 0px) + ${u(HEAD_CLEAR)}))` } as CSSProperties}>
+    <section ref={root} id="top" className="stage ph-hero select-none bg-white" aria-label="Intro" onClick={click} style={{ "--hz": HZ } as CSSProperties}>
       <svg aria-hidden viewBox="0 0 100 2" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 w-full overflow-visible" style={{ top: `calc(var(--hz) - ${u(STRING_ROOM)})`, height: u(STRING_ROOM * 2) }}>
         {/* A flat line until the string's draw loop takes over (and for good under reduced motion). */}
         <path ref={line} d="M0 1H100" vectorEffect="non-scaling-stroke" stroke="#000" strokeWidth={1} fill="none" />

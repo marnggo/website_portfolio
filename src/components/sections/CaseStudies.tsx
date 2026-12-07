@@ -143,7 +143,7 @@ export function CaseStudies() {
 
   return (
     <section ref={root} id="work" className="stage bg-white" aria-label="Case studies">
-      <Rule x1={0} x2={54} weight={0.53} />
+      <Rule x1={0} x2={54} weight={0.53} base="var(--hz, 50%)" />
       <h2 className="font-inter leading-[1.4]" style={at({ l: 40, t: 32, fs: 20 })}>
         Work ({N})
       </h2>
