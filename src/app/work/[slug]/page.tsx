@@ -41,13 +41,11 @@ function DetailView({ p, next }: { p: Project; next: Project }) {
         </p>
       </header>
       <Slit src={p.slit.src} alt={`${p.name} home page`} offset={p.slit.offset} />
-      <div className="ph-d-points mx-auto flex flex-col text-center leading-[1.4]" style={{ width: u(900), marginTop: u(48), gap: u(19.4), fontSize: u(21) }}>
-        {p.points.map((t, i) => (
-          <FadeContent key={t} blur delay={i * 120}>
-            <p>{t}</p>
-          </FadeContent>
-        ))}
-      </div>
+      <FadeContent blur>
+        <p className="ph-d-points mx-auto leading-[1.5]" style={{ width: u(720), marginTop: u(48), fontSize: u(21) }}>
+          {p.story}
+        </p>
+      </FadeContent>
       <div className="ph-d-shots flex justify-center" style={{ marginTop: u(63.67) }}>
         {p.closeUps.map((c, i) => (
           <FadeContent key={c.src} blur delay={i * 150}>

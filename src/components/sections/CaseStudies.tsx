@@ -310,6 +310,14 @@ export function CaseStudies() {
             >
               {proj.name}
             </Link>
+            {/* A quiet nudge that the name on the line opens its project. */}
+            <span
+              aria-hidden
+              className={`pointer-events-none absolute font-inter text-black/45 transition-opacity duration-500 ${j === active ? "opacity-100" : "opacity-0"}`}
+              style={{ right: u(40), fontSize: u(15) }}
+            >
+              Click to open
+            </span>
             <p
               data-hook
               aria-hidden={j !== active}

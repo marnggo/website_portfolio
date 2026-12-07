@@ -62,6 +62,11 @@ export function CircleScene({ p, next }: { p: Project; next: Project }) {
         <p aria-hidden data-drift-verb className="font-outfit font-black leading-[1.26] whitespace-nowrap max-md:hidden" style={at({ l: 38, b: 838, fs: 143.24 })}>
           {p.verb}
         </p>
+        <a href={p.liveUrl} target="_blank" rel="noopener" data-cursor="visit" className={`${BTN} ph-cs-live`} style={at({ r: 1395, b: 872, fs: 17.71 })}>
+          Visit the site
+          <span aria-hidden className="transition-transform duration-300 ease-arrive group-hover:-translate-y-0.5 group-hover:translate-x-0.5">↗</span>
+          <span className="sr-only">(opens in a new tab)</span>
+        </a>
         <a href="#details" data-readmore className={`${BTN} ph-cs-more`} style={at({ r: 1395, b: 920, fs: 17.71 })}>
           Read more
           <span aria-hidden className="transition-transform duration-300 ease-arrive group-hover:translate-y-1">↓</span>

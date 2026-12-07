@@ -396,6 +396,7 @@ body {
   .ph-cs-sum { left: calc(var(--m) * 20) !important; top: calc(50% + var(--c) / 2 + var(--m) * 20) !important; width: calc(var(--m) * 210) !important; font-size: calc(var(--m) * 13) !important; }
   .ph-cs-cap { right: calc(var(--m) * 20) !important; top: calc(50% + var(--c) / 2 + var(--m) * 20) !important; width: calc(var(--m) * 120) !important; font-size: calc(var(--m) * 13) !important; }
   .ph-cs-more { right: auto !important; left: calc(var(--m) * 20) !important; top: calc(100% - var(--m) * 56) !important; font-size: calc(var(--m) * 13) !important; }
+  .ph-cs-live { right: auto !important; left: calc(var(--m) * 20) !important; top: calc(100% - var(--m) * 104) !important; font-size: calc(var(--m) * 13) !important; }
   .ph-cs-next { right: calc(var(--m) * 20) !important; top: calc(100% - var(--m) * 56) !important; font-size: calc(var(--m) * 13) !important; }
 
   /* Project details: one column, in phone px. */

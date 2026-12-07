@@ -26,13 +26,14 @@ export type Project = {
   /** Detail view title size in Figma px (long names are set smaller). */
   titleSize: number;
   slit: { src: string; /** image top offset, as a fraction of the slit height */ offset: number };
-  points: [string, string, string];
+  /** Why it was made, under the slit. */
+  story: string;
   /** Small print near the bottom of the detail view, e.g. test results. */
   note?: string;
   closeUps: [CloseUp, CloseUp];
   devUrl: string;
-  /** TODO(marn): live URL not given yet. */
-  liveUrl: string | null;
+  /** marn.works/<path>: a redirect page in public/ forwards it to where the project is hosted. */
+  liveUrl: string;
 };
 
 export const projects: Project[] = [
@@ -50,11 +51,8 @@ export const projects: Project[] = [
       "Not a real product: a sample landing page for a fictional AI meeting tool, made to show what a landing page for your product or AI tool could look like.",
     titleSize: 143.24,
     slit: { src: "/figma/slit-brevity.png", offset: -0.167 },
-    points: [
-      "The word BRIEF is cut out of a running transcript, so the headline does what the product does.",
-      "A scripted demo plays three sample meetings, so visitors see the product at work without a backend.",
-      "176.4 KB of first-load JavaScript, gzipped. Zero layout shifts recorded.",
-    ],
+    story:
+      "Most AI meeting tools drown landing pages in generic dashboard screenshots and buzzwords. I wanted the hero section to demonstrate the product's core promise at a single glance—literally distilling a wall of raw transcript down into a bold, focused brief—while proving that expressive WebGL shaders don't have to come at the cost of snappy load times or accessibility.",
     closeUps: [
       {
         src: "/figma/cu-brevity-extract.png",
@@ -71,7 +69,7 @@ export const projects: Project[] = [
       },
     ],
     devUrl: "http://localhost:3002",
-    liveUrl: null,
+    liveUrl: "https://marn.works/Product_Sampler/",
   },
   {
     slug: "shader-studio",
@@ -87,11 +85,8 @@ export const projects: Project[] = [
       "A browser studio for moving posters, drawn in real time by a shader instead of played from a video file.",
     titleSize: 99.24,
     slit: { src: "/figma/slit-shader-studio.png", offset: -0.1044 },
-    points: [
-      "Four styles: grain gradient, flow field, halftone dots and liquid chrome, each with scale, warp, contrast, grain and palette controls.",
-      "Export a 4K PNG still or a seamless six-second loop.",
-      "The shader is 7.3 KB. Every setting is stored in the link, so a poster can be shared.",
-    ],
+    story:
+      "I wanted this shader poster studio to give people as much creative freedom as possible. The goal was to build a space where users feel completely in control of every visual detail—capable of pushing the parameters far enough that they end up making posters that make me stop and say, \"I didn't even know you could do that.\"",
     closeUps: [
       {
         src: "/figma/cu-shader-warp.png",
@@ -107,7 +102,7 @@ export const projects: Project[] = [
       },
     ],
     devUrl: "http://localhost:3003",
-    liveUrl: null,
+    liveUrl: "https://marn.works/lumen_poster_studio/",
   },
   {
     slug: "traffic-jam",
@@ -123,11 +118,8 @@ export const projects: Project[] = [
       "A playable explainer of why traffic jams happen for no reason. 75 drivers share one ring road and follow the same four rules.",
     titleSize: 123.24,
     slit: { src: "/figma/slit-traffic-jam.png", offset: -1.0438 },
-    points: [
-      "Hold one driver still and let go. The jam keeps rolling long after they have moved on.",
-      "Every dot is a driver, and the faces show how they feel, from flying to stuck.",
-      "Start the drivers evenly spaced and a jam still shows up within seconds.",
-    ],
+    story:
+      "Growing up, the things that stuck with me most when learning were playful, interactive encyclopedias like Encarta Kids—tools that let you poke at an idea and see how it behaved in real time. The goal here was to recapture that exact feeling, giving curious learners and new drivers a hands-on way to understand traffic dynamics they won't forget.",
     note: "0 accessibility violations in axe on desktop. 8 of 8 tests pass.",
     closeUps: [
       {
@@ -144,7 +136,7 @@ export const projects: Project[] = [
       },
     ],
     devUrl: "http://localhost:3004",
-    liveUrl: null,
+    liveUrl: "https://marn.works/Traffic-Jam/",
   },
   {
     slug: "air-theremin",
@@ -159,11 +151,8 @@ export const projects: Project[] = [
     intro: "An instrument you play in the air in front of a webcam, or with a mouse or touch.",
     titleSize: 113.24,
     slit: { src: "/figma/slit-air-theremin.png", offset: -1.0438 },
-    points: [
-      "Up raises the pitch. Right makes the sound brighter and louder.",
-      "All of the AI runs on the device, so video never leaves it. There is no backend.",
-      "Record eight bars to start a loop. 14 of 14 tests pass.",
-    ],
+    story:
+      "This started as a playful side project. After seeing countless TikTok videos using MediaPipe Hand Landmarker for creative camera filters, I wanted to see what would happen if I took that same spatial tracking and turned it into a playable instrument.",
     closeUps: [
       {
         src: "/figma/cu-theremin-loop.png",
@@ -179,7 +168,7 @@ export const projects: Project[] = [
       },
     ],
     devUrl: "http://localhost:3005",
-    liveUrl: null,
+    liveUrl: "https://marn.works/air_Theremin/",
   },
   {
     slug: "ai-search",
@@ -195,11 +184,8 @@ export const projects: Project[] = [
       "An interactive explainer of how AI search finds an answer, using a knowledge base of 200 passages from 25 articles.",
     titleSize: 143.24,
     slit: { src: "/figma/slit-ai-search.png", offset: -0.8351 },
-    points: [
-      "It follows four steps: chunk, embed, cluster and retrieve. Then you ask it a question yourself.",
-      "Each step is one layer in a stack that you scroll through.",
-      "8 tests. Light and dark themes.",
-    ],
+    story:
+      "Artificial intelligence is shifting how we work and create, yet for most people, what actually happens after they hit \"enter\" feels like a black box. Instead of burying the mechanics behind heavy jargon and technical buzzwords, I wanted to make the process as visual and intuitive as possible—showing everyday users how their prompts are broken down and interpreted in real time.",
     closeUps: [
       {
         src: "/figma/cu-search-legend.png",
@@ -215,7 +201,7 @@ export const projects: Project[] = [
       },
     ],
     devUrl: "http://localhost:3006",
-    liveUrl: null,
+    liveUrl: "https://marn.works/AI_Explainer/",
   },
   {
     slug: "splice",
@@ -231,11 +217,8 @@ export const projects: Project[] = [
       "An interruptible timeline for an AI agent. Pause it, edit any step or regenerate one while the plan runs.",
     titleSize: 143.24,
     slit: { src: "/figma/slit-atlas.png", offset: -0.1044 },
-    points: [
-      "Space pauses, E edits the selected step and Ctrl K opens every command.",
-      "Built with Next.js, the AI SDK and Framer Motion. Three recorded runs, plus a live mode.",
-      "One recorded run: 6 steps, 23.8 seconds, 16,360 tokens, $0.0026. 17 of 17 tests pass.",
-    ],
+    story:
+      "When working with AI, it’s frustrating to watch a model misunderstand your prompt and realize you have to rephrase everything and run it all over again—wasting both time and tokens. I’ve always believed that if a tool is hard to steer, it’s a design problem, not a user problem. The idea here is to bring the user directly into the loop, letting them pause and edit any step mid-run to catch misunderstandings early without throwing away the whole session.",
     closeUps: [
       {
         src: "/figma/cu-atlas-step.png",
@@ -251,7 +234,7 @@ export const projects: Project[] = [
       },
     ],
     devUrl: "http://localhost:3001",
-    liveUrl: null,
+    liveUrl: "https://marn.works/project-splice/",
   },
 ];
 

@@ -26,7 +26,7 @@ type Skill = {
 const SKILLS: Skill[] = [
   { title: ["Software", "Engineering"], text: "Next.js and TypeScript products, with tests.", cursor: "knock", rules: [[0, 700], [1330, 1440]] },
   { title: ["Design", "Engineering"], text: "Interfaces and prototypes, designed and built by the same person.", rules: [[0, 780], [1300, 1440]] },
-  { title: ["AI", "Engineering"], text: "AI workflows that people can pause, edit and check.", rules: [[0, 620], [1181, 1440]] },
+  { title: ["AI", "Engineering"], text: "AI workflows that you can pause, edit and check.", rules: [[0, 620], [1181, 1440]] },
   { title: ["Graphic", "Design"], text: "Posters, type and motion, and the shaders that draw them.", cursor: "push", rules: [[0, 580]] },
 ];
 const INTRO = "I design and build websites and mobile apps end to end, from UX research to finished UI and the code that ships it.";
