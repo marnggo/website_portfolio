@@ -243,5 +243,4 @@ export const getProject = (slug: string) => projects.find((p) => p.slug === slug
 export const nextProject = (slug: string) =>
   projects[(projects.findIndex((p) => p.slug === slug) + 1) % projects.length];
 
-/** TODO(marn): contact email not given yet. Figma shows the placeholder "ma". */
-export const contactEmail: string | null = null;
+export const contactEmail = "hello@marn.works";

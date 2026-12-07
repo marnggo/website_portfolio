@@ -376,7 +376,7 @@ body {
   .ph-foot-mark { left: calc(var(--m) * 14) !important; top: calc(50% + var(--m) * 80) !important; }
   .ph-foot-mark [data-brace] { font-size: calc(var(--m) * 118) !important; }
   .ph-foot-mark [data-letters] { font-size: calc(var(--m) * 92) !important; }
-  .ph-foot-copy { left: calc(var(--m) * 20) !important; right: auto !important; top: calc(100% - var(--m) * 40) !important; font-size: calc(var(--m) * 12) !important; text-align: left; }
+  .ph-foot-copy { left: calc(var(--m) * 20) !important; right: auto !important; top: calc(100% - var(--m) * 58) !important; font-size: calc(var(--m) * 12) !important; text-align: left; }
   .ph-link { width: calc(var(--m) * 120) !important; --fs: calc(var(--m) * 22) !important; --lh: calc(var(--m) * 30) !important; --nudge: calc(var(--m) * 4) !important; }
   .ph-link > span { gap: calc(var(--m) * 8) !important; }
   .ph-link [data-dot] { width: calc(var(--m) * 22) !important; height: calc(var(--m) * 22) !important; }

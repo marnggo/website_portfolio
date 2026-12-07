@@ -67,13 +67,10 @@ export function ContactLinks({ line }: { line: number }) {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const copy = async () => {
-    // shortcut: no address yet, so this only plays the animation; set contactEmail in data/projects.ts.
-    if (contactEmail) {
-      try {
-        await navigator.clipboard.writeText(contactEmail);
-      } catch {
-        return; // clipboard blocked: say nothing rather than claim a copy
-      }
+    try {
+      await navigator.clipboard.writeText(contactEmail);
+    } catch {
+      return; // clipboard blocked: say nothing rather than claim a copy
     }
     setCopied((n) => n + 1);
     setShowing(true);

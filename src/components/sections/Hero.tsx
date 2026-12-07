@@ -4,6 +4,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { FadeContent } from "@/components/FadeContent";
+import { contactEmail } from "@/data/projects";
 import { introDone } from "@/lib/intro";
 import { scrollToId } from "@/lib/scrollTarget";
 import { at, u } from "@/lib/stage";
@@ -235,8 +236,11 @@ export function Hero() {
           Working globally.
         </p>
       </FadeContent>
-      <FadeContent afterIntro blur delay={450} className="max-md:hidden" style={at({ l: 40, b: 969, fs: 18 })}>
-        <p className="font-inter leading-[1.4]">© 2026 Marione Galman. All rights reserved.</p>
+      <FadeContent afterIntro blur delay={450} className="max-md:hidden" style={at({ l: 40, b: 944, fs: 18 })}>
+        <p className="font-inter leading-[1.4]">
+          <a href={`mailto:${contactEmail}`} className="underline-offset-4 hover:underline">{contactEmail}</a>
+          <br />
+          © 2026 Marione Galman. All rights reserved.</p>
       </FadeContent>
     </section>
   );
