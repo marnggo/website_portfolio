@@ -53,3 +53,6 @@ next-env.d.ts
 /brand/
 
 !.github/
+
+# browser automation output
+.playwright-mcp/
