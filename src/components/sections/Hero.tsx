@@ -146,26 +146,12 @@ export function Hero() {
         let live = true;
         introDone.then(() => void (live && gsap.to(svg, { scaleX: 1, duration: 1.6, ease: ARRIVE })));
 
-        // Hovering the name springs its braces open; leaving snaps them shut.
-        const h = head.current!;
-        const [open, close] = gsap.utils.toArray<HTMLElement>("[data-brace]", h);
-        const spring = (to: number, ease: string) => {
-          gsap.to(open, { xPercent: -to, rotation: -to / 4, duration: 0.7, ease, overwrite: "auto" });
-          gsap.to(close, { xPercent: to, rotation: to / 4, duration: 0.7, ease, overwrite: "auto" });
-        };
-        const enter = () => spring(28, "back.out(2.5)");
-        const exit = () => spring(0, "elastic.out(1.2, 0.35)");
-        h.addEventListener("pointerenter", enter);
-        h.addEventListener("pointerleave", exit);
-
         return () => {
           live = false;
           ro.disconnect();
           gsap.ticker.remove(draw);
           el.removeEventListener("pointermove", move);
           el.removeEventListener("pointerleave", leave);
-          h.removeEventListener("pointerenter", enter);
-          h.removeEventListener("pointerleave", exit);
           pluckRef.current = () => {};
         };
       });
