@@ -93,7 +93,7 @@ export function PhoneWork() {
 
   return (
     <section ref={root} id="work" aria-label="Case studies" className="bg-white" style={{ paddingTop: m(64), paddingBottom: m(24) }}>
-      <h2 className="font-inter leading-[1.4]" style={{ fontSize: m(20), margin: `0 ${m(20)} ${m(16)}` }}>
+      <h2 className="font-inter leading-[1.4]" style={{ fontSize: m(18), margin: `0 ${m(20)} ${m(16)}` }}>
         Work ({projects.length})
       </h2>
       {/* The horizon runs into the circle's edges, as in the hero. */}
@@ -128,7 +128,7 @@ export function PhoneWork() {
               >
                 <span
                   className={`block font-outfit leading-[1.1] transition-colors duration-500 ${on ? "font-bold text-black" : "font-normal text-black/70"}`}
-                  style={{ fontSize: m(22) }}
+                  style={{ fontSize: m(28) }}
                 >
                   {p.name}
                 </span>

@@ -8,7 +8,7 @@ import { at, u } from "@/lib/stage";
 const BOX = 241;
 const DOT = 37;
 const GAP = 12;
-const LABEL = 60;
+const LABEL = 55; // 44 px labels at 1.26 leading
 const COPIED_MS = 1800;
 
 type Item = { name: string; x: number; above: boolean; color: string };
@@ -54,7 +54,7 @@ function Node({ item, label, burst }: { item: Item; label: ReactNode; burst?: nu
 const place = (item: Item, line: number): CSSProperties => ({
   ...at({ lr: item.x, cy: item.above ? line - DOT / 2 - GAP - LABEL : line - DOT / 2, w: BOX }),
   ["--c" as string]: item.color,
-  ["--fs" as string]: u(48),
+  ["--fs" as string]: u(44),
   ["--lh" as string]: u(LABEL),
   ["--nudge" as string]: u(8),
 });

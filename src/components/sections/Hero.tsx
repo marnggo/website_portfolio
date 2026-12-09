@@ -4,6 +4,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { FadeContent } from "@/components/FadeContent";
+import { loaderPlaying } from "@/components/sections/Loading";
 import { contactEmail } from "@/data/projects";
 import { introDone } from "@/lib/intro";
 import { scrollToId } from "@/lib/scrollTarget";
@@ -141,10 +142,12 @@ export function Hero() {
         el.addEventListener("pointermove", move);
         el.addEventListener("pointerleave", leave);
 
-        // The horizon draws in from the left as the loader hands over.
-        gsap.set(svg, { scaleX: 0, transformOrigin: "left center" });
+        // The loader already drew this line; without it (coming back from a project) the horizon draws in from the left.
         let live = true;
-        introDone.then(() => void (live && gsap.to(svg, { scaleX: 1, duration: 1.6, ease: ARRIVE })));
+        if (!loaderPlaying()) {
+          gsap.set(svg, { scaleX: 0, transformOrigin: "left center" });
+          introDone.then(() => void (live && gsap.to(svg, { scaleX: 1, duration: 1.6, ease: ARRIVE })));
+        }
 
         return () => {
           live = false;

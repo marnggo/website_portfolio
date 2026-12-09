@@ -4,13 +4,16 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useRef, useState } from "react";
 import { finishIntro } from "@/lib/intro";
-import { at } from "@/lib/stage";
+import { u } from "@/lib/stage";
 import { ARRIVE, TRAVEL } from "@/lib/ease";
 
 gsap.registerPlugin(useGSAP);
 
 // Module state survives client-side navigation, so "Back to work" does not replay the loader.
 let played = false;
+let playing = false;
+/** True while the loader is on screen; its line is the hero's horizon, so the hero must not draw its own in. */
+export const loaderPlaying = () => playing;
 
 /** The loader only plays when the visit starts on "/", not when coming back from a project. */
 function landedOnHome() {
@@ -18,7 +21,10 @@ function landedOnHome() {
   return new URL(nav?.name ?? location.href).pathname === "/";
 }
 
-/** Frame "Loading" (68:25): counts the real load to 100%, then fades out to the hero. */
+/**
+ * The loader is the hero's first frame: its horizon draws across as the page loads, the count riding the tip
+ * (lib/loadProgress moves both). At 100% the count goes and the white lifts, leaving the hero's own line in place.
+ */
 export function Loading() {
   const root = useRef<HTMLDivElement>(null);
   const [done, setDone] = useState(false);
@@ -33,6 +39,7 @@ export function Loading() {
         return;
       }
 
+      playing = true;
       const html = document.documentElement;
       html.style.overflow = "hidden";
       const el = root.current!;
@@ -42,6 +49,7 @@ export function Loading() {
         paused: true,
         onComplete: () => {
           played = true;
+          playing = false;
           finishIntro();
           html.style.overflow = "";
           setDone(true);
@@ -54,6 +62,7 @@ export function Loading() {
         .to(el, { autoAlpha: 0, duration: 0.5, ease: ARRIVE }, "<0.15");
 
       return () => {
+        playing = false;
         window.removeEventListener("load-done", play);
         html.style.overflow = "";
       };
@@ -74,10 +83,15 @@ export function Loading() {
       suppressHydrationWarning // the head script updates the count and line before React takes over
       className="fixed inset-0 z-[60] bg-white motion-reduce:hidden"
     >
-      {/* The count fades in like the rest of the site (FadeContent's blur), on its own span so the exit tween keeps the box. */}
-      <p data-pct-box className="ph-pct font-oswald tabular-nums font-bold leading-[1.482]" style={at({ l: 131, cy: 476, fs: 49.334 })}>
+      <div data-bar suppressHydrationWarning className="absolute inset-x-0 h-px origin-left bg-black" style={{ top: "50%", scale: "0 1" }} />
+      <p
+        data-pct-box
+        suppressHydrationWarning
+        className="ph-pct absolute font-inter tabular-nums leading-none"
+        style={{ top: "50%", left: u(10), fontSize: u(14), translate: `0 calc(-100% - ${u(8)})` }}
+      >
         <span data-pct suppressHydrationWarning className="fade-blur-in inline-block">
-          0%
+          0
         </span>
       </p>
     </div>

@@ -5,7 +5,8 @@ export type CloseUp = {
   /** Size on the 1440-wide detail frame, in Figma px. */
   w: number;
   h: number;
-  caption: string;
+  /** Only a fact the image can't show; never a description of what it already shows. */
+  caption?: string;
 };
 
 export type Project = {
@@ -58,14 +59,12 @@ export const projects: Project[] = [
         src: "/figma/cu-brevity-extract.png",
         w: 435,
         h: 400,
-        caption:
-          "The scripted demo shows what the product would produce: a two-line summary, five tasks with owners and a Slack post.",
+        caption: "A scripted demo, not a live model.",
       },
       {
         src: "/figma/cu-brevity-owner.png",
         w: 320,
         h: 400,
-        caption: "Each section sells one idea. This one: every task has an owner.",
       },
     ],
     devUrl: "http://localhost:3002",
@@ -92,13 +91,11 @@ export const projects: Project[] = [
         src: "/figma/cu-shader-warp.png",
         w: 434,
         h: 400,
-        caption: "Every control is its own card. Warp shows its value at poster size.",
       },
       {
         src: "/figma/cu-shader-style.png",
         w: 333,
         h: 400,
-        caption: "The four shader styles, previewed live as thumbnails.",
       },
     ],
     devUrl: "http://localhost:3003",
@@ -126,13 +123,11 @@ export const projects: Project[] = [
         src: "/figma/cu-traffic-feel.png",
         w: 460,
         h: 400,
-        caption: "A live mood count: every driver is tallied as flying, cruising, slowing down or stuck.",
       },
       {
         src: "/figma/cu-traffic-step.png",
         w: 398,
         h: 400,
-        caption: "A four-step guided tour opens with the main point: nobody caused this.",
       },
     ],
     devUrl: "http://localhost:3004",
@@ -158,13 +153,11 @@ export const projects: Project[] = [
         src: "/figma/cu-theremin-loop.png",
         w: 560,
         h: 240,
-        caption: "The tape-loop recorder: record eight bars at 110 bpm and they play back as a loop.",
       },
       {
         src: "/figma/cu-theremin-private.png",
         w: 560,
         h: 355,
-        caption: "Tracking status stays on screen, with a reminder that video never leaves the device.",
       },
     ],
     devUrl: "http://localhost:3005",
@@ -191,13 +184,12 @@ export const projects: Project[] = [
         src: "/figma/cu-search-legend.png",
         w: 239,
         h: 400,
-        caption: "Each layer of the stack says what it holds, from 25 documents to an answer with citations.",
       },
       {
         src: "/figma/cu-search-chunk.png",
         w: 560,
         h: 355,
-        caption: "200 passages laid out as the first layer of the stack.",
+        caption: "200 passages, the first layer of the stack.",
       },
     ],
     devUrl: "http://localhost:3006",
@@ -224,13 +216,11 @@ export const projects: Project[] = [
         src: "/figma/cu-atlas-step.png",
         w: 560,
         h: 363,
-        caption: "A running step opens to show its search, a findings table and the reasoning as it streams in.",
       },
       {
         src: "/figma/cu-atlas-dial.png",
         w: 254,
         h: 400,
-        caption: "The run clock, tokens and cost tick live above the six-step plan.",
       },
     ],
     devUrl: "http://localhost:3001",

@@ -18,7 +18,7 @@ gsap.registerPlugin(useGSAP, ScrollTrigger, ScrollToPlugin);
 const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
 /**
- * The project page: the circle view lies over the detail view and is pinned for one screen of
+ * The project page: the circle view lies over the detail view and is pinned for half a screen of
  * scrolling, while an iris opening from the circle's centre hands over to the detail view.
  */
 export function ProjectScene({ p, next, children }: { p: Project; next: Project; children: ReactNode }) {
@@ -38,7 +38,7 @@ export function ProjectScene({ p, next, children }: { p: Project; next: Project;
         scrollTrigger: {
           trigger: el,
           start: "top top",
-          end: "+=100%",
+          end: "+=50%", // a full screen held one frame for several wheel steps
           pin: true,
           scrub: reduced ? true : 0.4,
           invalidateOnRefresh: true,

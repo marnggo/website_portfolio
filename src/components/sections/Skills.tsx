@@ -172,7 +172,7 @@ export function Skills() {
         )}
         {/* The intro holds the back link's room, so its title and line start where a skill's do and a pick only shoves sideways. */}
         {!skill && <div aria-hidden style={{ height: u(44) }} />}
-        <h2 className="font-outfit font-bold leading-[1.26] whitespace-nowrap" style={{ fontSize: phone ? m(48) : u(101.62) }}>
+        <h2 className="font-outfit font-bold leading-[1.26] whitespace-nowrap" style={{ fontSize: phone ? m(44) : u(77) }}>
           {skill ? (
             <>
               {skill.title[0]}
@@ -189,8 +189,8 @@ export function Skills() {
         </h2>
         <p className="font-inter leading-[1.4]" style={
             phone
-              ? { fontSize: m(15), width: m(350), marginTop: m(10), minHeight: "4.2em" } // three lines: the row under it stays put
-              : { fontSize: u(20), width: u(535), marginTop: u(20), marginLeft: u(6) }
+              ? { fontSize: m(14), width: m(350), marginTop: m(10), minHeight: "4.2em" } // three lines: the row under it stays put
+              : { fontSize: u(18), width: u(535), marginTop: u(20), marginLeft: u(6) }
           }>
           {skill ? skill.text : INTRO}
         </p>
@@ -296,7 +296,7 @@ export function Skills() {
         <p
           aria-hidden
           className={`pointer-events-none flex items-center justify-end font-inter text-muted transition-opacity duration-700 ease-arrive ${picked ? "opacity-0" : "opacity-100"}`}
-          style={{ ...at({ r: 744, t: 40 + ROW / 2, w: 160 }), fontSize: u(16), gap: u(8), translate: "0 -50%" }}
+          style={{ ...at({ r: 744, t: 40 + ROW / 2, w: 160 }), fontSize: u(14), gap: u(8), translate: "0 -50%" }}
         >
           click one
           {hintArrow("M4 12h16M14 6l6 6-6 6")}
@@ -313,7 +313,7 @@ export function Skills() {
           <li
             aria-hidden
             className={`pointer-events-none absolute left-0 top-full flex items-center font-inter text-muted transition-opacity duration-700 ease-arrive ${picked ? "opacity-0" : "opacity-100"}`}
-            style={{ fontSize: m(13), gap: m(6), marginTop: m(4) }}
+            style={{ fontSize: m(14), gap: m(6), marginTop: m(4) }}
           >
             {hintArrow("M12 20V4M6 10l6-6 6 6")}
             tap one
@@ -338,7 +338,7 @@ export function Skills() {
                       ? "font-normal text-black hover:text-black/60"
                       : "font-normal text-muted hover:text-black/60"
                 }`}
-                style={phone ? (row ? { fontSize: m(18), minHeight: m(44) } : { height: m(55), fontSize: m(26) }) : { height: u(ROW - 1), fontSize: u(48) }}
+                style={phone ? (row ? { fontSize: m(18), minHeight: m(44) } : { height: m(55), fontSize: m(28) }) : { height: u(ROW - 1), fontSize: u(44) }}
               >
                 {row ? s.title[0] : s.title.join(" ")}
               </button>
@@ -377,12 +377,12 @@ export function Skills() {
               <SkillWave length={length} amp={amp} y={BAND_H / 2} />
             </>
           )}
-          {!phone && <div style={{ ...at({ l: 40, t: CONTROLS, w: 535 }), fontSize: u(16) }}>{controls(open)}</div>}
+          {!phone && <div style={{ ...at({ l: 40, t: CONTROLS, w: 535 }), fontSize: u(14) }}>{controls(open)}</div>}
         </div>
       </div>
       {/* Phone: the controls under the band, full width for the thumb and the keyboard. */}
       {phone && (
-        <div key={open ?? "intro"} className="swap-in" style={{ ["--u" as string]: "var(--m)", animationDelay: "0.12s", margin: `${m(8)} ${m(20)} 0`, fontSize: m(15) }}>
+        <div key={open ?? "intro"} className="swap-in" style={{ ["--u" as string]: "var(--m)", animationDelay: "0.12s", margin: `${m(8)} ${m(20)} 0`, fontSize: m(14) }}>
           {controls(open)}
         </div>
       )}

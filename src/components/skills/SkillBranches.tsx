@@ -106,7 +106,7 @@ export function SkillBranches({ idea = "IDEA" }: { idea?: string }) {
             data-cursor={holding === i ? "continue" : paused[i] ? "unpause" : "pause"}
             onClick={() => toggle(i)}
             className={`font-outfit font-bold leading-[1.26] whitespace-nowrap ${holding === i ? "underline decoration-2 underline-offset-8" : ""}`}
-            style={{ ...at({ lr: 984, cy: lt, fs: 40 }), opacity: o, color: paused[i] ? RED : undefined }}
+            style={{ ...at({ lr: 984, cy: lt, fs: 44 }), opacity: o, color: paused[i] ? RED : undefined }}
           >
             {label}
           </button>

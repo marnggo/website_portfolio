@@ -115,7 +115,7 @@ export function Menu({ top = 25 }: { top?: number }) {
     <nav
       aria-label="Main"
       className={`fixed z-50 hidden font-inter leading-[1.4] text-white mix-blend-difference md:block ${nudge ? "menu-nudge" : ""}`}
-      style={{ top: u(32), right: u(40), fontSize: u(20) }}
+      style={{ top: u(32), right: u(40), fontSize: u(18) }}
     >
       {SENTENCE.map((it, i) => (
         <span key={it.href}>
@@ -152,7 +152,7 @@ export function Menu({ top = 25 }: { top?: number }) {
           marginRight: open ? 0 : u(4.86),
           paddingRight: open ? u(15) : u(10.14),
           height: open ? u(HEAD_OPEN) : u(HEAD),
-          fontSize: open ? u(22) : u(17.715),
+          fontSize: u(18),
         }}
       >
         Menu <span className="text-muted">;</span>
@@ -166,10 +166,10 @@ export function Menu({ top = 25 }: { top?: number }) {
               className="group flex items-start justify-between"
               style={{ height: u(ROW), paddingLeft: u(15), paddingRight: u(15), paddingTop: u(12) }}
             >
-              <span aria-hidden className="font-bold" style={{ fontSize: u(17.715) }}>
+              <span aria-hidden className="font-bold" style={{ fontSize: u(18) }}>
                 {it.n}
               </span>
-              <span data-menu-label className="block self-end font-outfit font-black leading-[1.1]" style={{ fontSize: u(56), paddingBottom: u(8) }}>
+              <span data-menu-label className="block self-end font-outfit font-black leading-[1.1]" style={{ fontSize: u(44), paddingBottom: u(8) }}>
                 <span className="inline-block transition-transform duration-500 ease-arrive group-hover:-translate-x-[0.25em] group-focus-visible:-translate-x-[0.25em]">
                   {it.label}
                 </span>{" "}

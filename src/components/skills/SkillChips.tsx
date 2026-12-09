@@ -171,7 +171,7 @@ function run(el: HTMLDivElement, M: typeof Matter, addRef?: RefObject<((word: st
       chip.className = CHIP_CLASS;
       chip.dataset.chip = "";
       chip.dataset.cursor = "throw";
-      chip.style.fontSize = u(52);
+      chip.style.fontSize = u(44);
       chip.textContent = word;
       el.append(chip);
       const size = [chip.offsetWidth / k(), chip.offsetHeight / k()];
@@ -239,7 +239,7 @@ export function SkillChips({ addRef }: { addRef?: RefObject<((word: string) => v
             data-chip
             data-cursor="throw"
             className={CHIP_CLASS}
-            style={{ fontSize: u(52) }}
+            style={{ fontSize: u(44) }}
           >
             {l}
           </span>

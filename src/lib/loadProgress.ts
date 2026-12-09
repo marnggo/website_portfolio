@@ -1,8 +1,9 @@
 /**
  * Runs inline in <head>, before React, so the loader's percentage tracks the real download from the first frame:
  * the page's scripts and stylesheets (by their Resource Timing entries), its eager images, the fonts and the
- * window's load event. It drives the counter itself, then sets `window.__loadDone` and fires
- * "load-done" for <Loading> to play the hand-off. Plain ES5 in a string: it must run before any bundle.
+ * window's load event. It draws the loader's line across the hero's horizon as the share grows, with the count riding
+ * its tip, then sets `window.__loadDone` and fires "load-done" for <Loading> to play the hand-off. Plain ES5 in a
+ * string: it must run before any bundle.
  */
 export const LOAD_PROGRESS = `(function () {
   if (location.pathname !== "/") return;
@@ -25,15 +26,20 @@ export const LOAD_PROGRESS = `(function () {
     return done / total;
   }
   function tick() {
-    var pct = document.querySelector("[data-pct]");
-    if (!pct) { if (document.readyState !== "complete") requestAnimationFrame(tick); return; }
-    var r = real() * 100;
-    // Eased toward the real share and never past it, so it reads smoothly but never claims more than has loaded.
-    shown = Math.max(shown, Math.min(r, shown + Math.min(0.8, Math.max(0.25, (r - shown) * 0.08)))); // at most 0.8 a frame, so no number is skipped
+    var pct = document.querySelector("[data-pct]"), bar = document.querySelector("[data-bar]");
+    if (!pct || !bar) { if (document.readyState !== "complete") requestAnimationFrame(tick); return; }
+    var box = pct.parentNode, root = box.parentNode;
+    // Sit on the hero's own horizon, which moves once its statement is fitted, so the hand-off has no jump.
+    var hz = document.querySelector(".ph-hero > svg");
+    if (hz) { var r = hz.getBoundingClientRect(), y = r.top + r.height / 2 + "px"; bar.style.top = y; box.style.top = y; }
+    // Eased toward the real share and never past it: quick when everything is cached, never ahead of the download.
+    var t = real() * 100;
+    shown = Math.max(shown, Math.min(t, shown + Math.max(0.5, (t - shown) * 0.15)));
     var v = Math.floor(shown);
-    pct.textContent = v + "%";
-    var bar = pct.parentNode.parentNode;
-    bar.setAttribute("aria-valuenow", String(v));
+    pct.textContent = String(v);
+    bar.style.scale = shown / 100 + " 1";
+    box.style.left = "min(calc(" + shown + "% + 10px), calc(100% - 3em))";
+    root.setAttribute("aria-valuenow", String(v));
     if (shown >= 100) { w.__loadDone = true; w.dispatchEvent(new Event("load-done")); return; }
     requestAnimationFrame(tick);
   }

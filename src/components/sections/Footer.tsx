@@ -13,7 +13,7 @@ export function Footer() {
   return (
     <footer id="contact" className="stage bg-white">
       <Rule x1={0} x2={1440} y={HORIZON} className="ph-foot-rule" />
-      <FadeContent blur className="ph-foot-title" style={at({ l: 39, cy: 379 - 172, fs: 101.62 })}>
+      <FadeContent blur className="ph-foot-title" style={at({ l: 39, cy: 238, fs: 77 })}>
         <ConnectTitle />
       </FadeContent>
       <ContactLinks line={HORIZON} />
@@ -23,7 +23,7 @@ export function Footer() {
       <p className="ph-foot-copy text-right font-inter leading-[1.4]" style={at({ r: 1429, b: 944, fs: 18 })}>
         <a href={`mailto:${contactEmail}`} className="underline-offset-4 hover:underline">{contactEmail}</a>
         <br />
-        © 2026 Marione Galman. All rights reserved.
+        <small className="text-[0.778em]">© 2026 Marione Galman. All rights reserved.</small>
       </p>
     </footer>
   );

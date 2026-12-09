@@ -9,7 +9,6 @@
 @theme inline {
   --font-outfit: var(--ff-outfit);
   --font-inter: var(--ff-inter);
-  --font-oswald: var(--ff-oswald);
   --color-brevity: #ff6a13;
   --color-shader-studio: #5a1b4e;
   --color-traffic-jam: #17715a;
@@ -35,6 +34,13 @@ html {
 
 body {
   font-family: var(--ff-inter), sans-serif;
+}
+
+/* Every Outfit capital is display type: tightened 3% so the stock font reads as set by hand. Inter stays at 0. */
+@layer base {
+  .font-outfit {
+    letter-spacing: -0.03em;
+  }
 }
 
 :focus-visible {
@@ -330,7 +336,7 @@ body {
   scale: 1;
   height: auto;
   padding: 6px 12px 7px;
-  font-size: 13px;
+  font-size: 14px;
 }
 @media (prefers-reduced-motion: reduce) {
   .cursor-hint > span {
@@ -357,28 +363,28 @@ body {
    the phone frames in "Mobile — Proposal" (--m), so the server-rendered page is already right on a phone. */
 @media (max-width: 767px) {
   /* Loader */
-  .ph-pct { left: calc(var(--m) * 20) !important; top: calc(50% - var(--m) * 24) !important; font-size: calc(var(--m) * 32) !important; }
+  .ph-pct { font-size: calc(var(--m) * 14) !important; }
 
   /* Hero: the statement on the line at full width, the list hanging under it. */
   .ph-hero { --hz: 50% !important; }
   .ph-hero-head { left: calc(var(--m) * 20) !important; right: calc(var(--m) * 20) !important; bottom: calc(50% + var(--m) * 6) !important; }
   .ph-hero-list { left: calc(var(--m) * 20) !important; top: calc(50% + var(--m) * 12) !important; }
-  .ph-hero-item { font-size: calc(var(--m) * 30) !important; }
+  .ph-hero-item { font-size: calc(var(--m) * 28) !important; }
   .ph-hero-desc { font-size: calc(var(--m) * 14) !important; max-width: calc(var(--m) * 300) !important; }
-  .ph-hero-time { left: calc(var(--m) * 20) !important; top: calc(var(--m) * 20) !important; font-size: calc(var(--m) * 12) !important; }
+  .ph-hero-time { left: calc(var(--m) * 20) !important; top: calc(var(--m) * 20) !important; font-size: calc(var(--m) * 14) !important; }
 
   /* Quote */
-  .ph-quote { height: auto !important; padding: calc(var(--m) * 96) 0; }
-  .ph-quote-text { padding-top: 0 !important; font-size: calc(var(--m) * 30) !important; }
+  .ph-quote { padding: calc(var(--m) * 96) calc(var(--m) * 20) !important; }
+  .ph-quote-text { font-size: calc(var(--m) * 28) !important; max-width: none !important; }
 
   /* Footer: the title above a high horizon, the contacts as its dots, {MARN} below. */
   .ph-foot-rule { top: calc(50% - var(--m) * 122.5) !important; }
-  .ph-foot-title { left: calc(var(--m) * 18) !important; top: calc(50% - var(--m) * 329) !important; font-size: calc(var(--m) * 60) !important; }
+  .ph-foot-title { left: calc(var(--m) * 18) !important; top: calc(50% - var(--m) * 329) !important; font-size: calc(var(--m) * 44) !important; }
   .ph-foot-mark { left: calc(var(--m) * 14) !important; top: calc(50% + var(--m) * 80) !important; }
   .ph-foot-mark [data-brace] { font-size: calc(var(--m) * 118) !important; }
   .ph-foot-mark [data-letters] { font-size: calc(var(--m) * 92) !important; }
-  .ph-foot-copy { left: calc(var(--m) * 20) !important; right: auto !important; top: calc(100% - var(--m) * 58) !important; font-size: calc(var(--m) * 12) !important; text-align: left; }
-  .ph-link { width: calc(var(--m) * 120) !important; --fs: calc(var(--m) * 22) !important; --lh: calc(var(--m) * 30) !important; --nudge: calc(var(--m) * 4) !important; }
+  .ph-foot-copy { left: calc(var(--m) * 20) !important; right: auto !important; top: calc(100% - var(--m) * 58) !important; font-size: calc(var(--m) * 18) !important; text-align: left; }
+  .ph-link { width: calc(var(--m) * 120) !important; --fs: calc(var(--m) * 18) !important; --lh: calc(var(--m) * 23) !important; --nudge: calc(var(--m) * 4) !important; }
   .ph-link > span { gap: calc(var(--m) * 8) !important; }
   .ph-link [data-dot] { width: calc(var(--m) * 22) !important; height: calc(var(--m) * 22) !important; }
   .ph-link-1 { left: calc(var(--m) * 15) !important; }
@@ -390,25 +396,25 @@ body {
      verb heading the screen and the two pills at the foot. --c shrinks the circle on short screens. */
   :root { --c: min(calc(var(--m) * 300), 34svh); }
   .ph-cs-circle { left: 50% !important; top: calc(50% - var(--c) / 2) !important; width: var(--c) !important; height: var(--c) !important; }
-  .ph-cs-back { left: calc(var(--m) * 20) !important; top: calc(var(--m) * 16) !important; font-size: calc(var(--m) * 13) !important; }
-  .ph-cs-verb { left: calc(var(--m) * 16) !important; top: calc(var(--m) * 58) !important; font-size: calc(var(--m) * 56) !important; }
+  .ph-cs-back { left: calc(var(--m) * 20) !important; top: calc(var(--m) * 16) !important; font-size: calc(var(--m) * 14) !important; }
+  .ph-cs-verb { left: calc(var(--m) * 16) !important; top: calc(var(--m) * 58) !important; font-size: calc(var(--m) * 44) !important; }
   .ph-cs-name { left: calc(var(--m) * 20) !important; top: calc(50% - var(--c) / 2 - var(--m) * 20) !important; translate: 0 -100%; width: calc(var(--m) * 200) !important; font-size: calc(var(--m) * 28) !important; }
   .ph-cs-num { right: calc(var(--m) * 20) !important; top: calc(50% - var(--c) / 2 - var(--m) * 20) !important; translate: 0 -100%; width: calc(var(--m) * 140) !important; font-size: calc(var(--m) * 28) !important; }
-  .ph-cs-sum { left: calc(var(--m) * 20) !important; top: calc(50% + var(--c) / 2 + var(--m) * 20) !important; width: calc(var(--m) * 210) !important; font-size: calc(var(--m) * 13) !important; }
-  .ph-cs-cap { right: calc(var(--m) * 20) !important; top: calc(50% + var(--c) / 2 + var(--m) * 20) !important; width: calc(var(--m) * 120) !important; font-size: calc(var(--m) * 13) !important; }
-  .ph-cs-more { right: auto !important; left: calc(var(--m) * 20) !important; top: calc(100% - var(--m) * 56) !important; font-size: calc(var(--m) * 13) !important; }
-  .ph-cs-live { right: auto !important; left: calc(var(--m) * 20) !important; top: calc(100% - var(--m) * 104) !important; font-size: calc(var(--m) * 13) !important; }
-  .ph-cs-next { right: calc(var(--m) * 20) !important; top: calc(100% - var(--m) * 56) !important; font-size: calc(var(--m) * 13) !important; }
+  .ph-cs-sum { left: calc(var(--m) * 20) !important; top: calc(50% + var(--c) / 2 + var(--m) * 20) !important; width: calc(var(--m) * 210) !important; font-size: calc(var(--m) * 14) !important; }
+  .ph-cs-cap { right: calc(var(--m) * 20) !important; top: calc(50% + var(--c) / 2 + var(--m) * 20) !important; width: calc(var(--m) * 120) !important; font-size: calc(var(--m) * 14) !important; }
+  .ph-cs-more { right: auto !important; left: calc(var(--m) * 20) !important; top: calc(100% - var(--m) * 56) !important; font-size: calc(var(--m) * 14) !important; }
+  .ph-cs-live { right: auto !important; left: calc(var(--m) * 20) !important; top: calc(100% - var(--m) * 104) !important; font-size: calc(var(--m) * 14) !important; }
+  .ph-cs-next { right: calc(var(--m) * 20) !important; top: calc(100% - var(--m) * 56) !important; font-size: calc(var(--m) * 14) !important; }
 
   /* Project details: one column, in phone px. */
   .ph-d { --u: var(--m) !important; }
   .ph-d-back { left: calc(var(--m) * 20) !important; }
   .ph-d-head { height: auto !important; flex-direction: column; align-items: flex-start; padding: calc(var(--m) * 32) calc(var(--m) * 20) 0 !important; }
   .ph-d-title { font-size: calc(var(--m) * 44) !important; white-space: normal; }
-  .ph-d-intro { width: auto !important; margin: calc(var(--m) * 12) 0 calc(var(--m) * 8) !important; font-size: calc(var(--m) * 15) !important; }
+  .ph-d-intro { width: auto !important; margin: calc(var(--m) * 12) 0 calc(var(--m) * 8) !important; font-size: calc(var(--m) * 14) !important; }
   .ph-d-slit:not([data-open]) { height: calc(var(--m) * 220) !important; }
   .ph-d-slit { margin-top: calc(var(--m) * 16) !important; }
-  .ph-d-points { width: auto !important; margin: calc(var(--m) * 40) calc(var(--m) * 20) 0 !important; font-size: calc(var(--m) * 16) !important; text-align: left; }
+  .ph-d-points { width: auto !important; margin: calc(var(--m) * 40) calc(var(--m) * 20) 0 !important; font-size: calc(var(--m) * 14) !important; text-align: left; }
   .ph-d-shots { flex-direction: column; align-items: center; gap: calc(var(--m) * 40); margin-top: calc(var(--m) * 48) !important; padding: 0 calc(var(--m) * 20); }
   .ph-d-shots > * { width: 100%; }
   .ph-d-fig { width: 100% !important; font-size: calc(var(--m) * 14) !important; }
@@ -416,7 +422,7 @@ body {
   .ph-d-cap { width: auto !important; }
   .ph-d-note { margin: calc(var(--m) * 32) calc(var(--m) * 20) 0 !important; }
   .ph-d-foot { flex-direction: column; gap: calc(var(--m) * 28); padding: calc(var(--m) * 56) calc(var(--m) * 20) calc(var(--m) * 40) !important; }
-  .ph-d-next { margin-top: 0 !important; font-size: calc(var(--m) * 22) !important; }
+  .ph-d-next { margin-top: 0 !important; font-size: calc(var(--m) * 18) !important; }
   .ph-d-foot > p > span:last-child { width: auto !important; flex: 1; }
 
   /* At 16px or more, iOS does not zoom the page when a field takes focus. */

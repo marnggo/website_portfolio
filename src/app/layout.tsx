@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Oswald, Outfit } from "next/font/google";
+import { Inter, Outfit } from "next/font/google";
 import { CursorHint } from "@/components/CursorHint";
 import { ScrollProgress } from "@/components/ScrollProgress";
 import { SmoothScroll } from "@/components/SmoothScroll";
@@ -9,7 +9,6 @@ import "./globals.css";
 
 const outfit = Outfit({ variable: "--ff-outfit", subsets: ["latin"], weight: ["400", "700", "900"] });
 const inter = Inter({ variable: "--ff-inter", subsets: ["latin"], weight: ["400", "700"] });
-const oswald = Oswald({ variable: "--ff-oswald", subsets: ["latin"], weight: ["400", "700"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://marn.works"),
@@ -34,7 +33,7 @@ const person = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${outfit.variable} ${inter.variable} ${oswald.variable} antialiased`}>
+    <html lang="en" className={`${outfit.variable} ${inter.variable} antialiased`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: LOAD_PROGRESS }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }} />

@@ -17,7 +17,7 @@ import { ARRIVE } from "@/lib/ease";
 
 gsap.registerPlugin(useGSAP);
 
-const FONT = 88;
+const FONT = 77;
 const ROW = FONT * 1.26; // row pitch
 const LIST_X = 460; // names start here, right of the preview
 const CIRCLE = 360; // Figma px, the preview of the highlighted project
@@ -144,7 +144,7 @@ export function CaseStudies() {
   return (
     <section ref={root} id="work" className="stage bg-white" aria-label="Case studies">
       <Rule x1={0} x2={54} weight={0.53} base="var(--hz, 50%)" />
-      <h2 className="font-inter leading-[1.4]" style={at({ l: 40, t: 32, fs: 20 })}>
+      <h2 className="font-inter leading-[1.4]" style={at({ l: 40, t: 32, fs: 18 })}>
         Work ({N})
       </h2>
       {/* ProjectOverlay grows the open circle out of (and closes it back into) `mini`. */}
@@ -190,7 +190,7 @@ export function CaseStudies() {
               <span
                 aria-hidden
                 className={`pointer-events-none absolute right-0 font-inter text-black/45 transition-opacity duration-500 ${on ? "opacity-100" : "opacity-0"}`}
-                style={{ top: u(ROW / 2), translate: "0 -50%", fontSize: u(15) }}
+                style={{ top: u(ROW / 2), translate: "0 -50%", fontSize: u(14) }}
               >
                 Click to open
               </span>
@@ -200,7 +200,7 @@ export function CaseStudies() {
                 style={{ gridTemplateRows: on ? "1fr" : "0fr", opacity: on ? 1 : 0 }}
                 aria-hidden={!on}
               >
-                <p className="overflow-hidden font-inter leading-[1.4]" style={{ width: u(640), fontSize: u(20) }}>
+                <p className="overflow-hidden font-inter leading-[1.4]" style={{ width: u(640), fontSize: u(18) }}>
                   <span className="block" style={{ paddingLeft: u(4), paddingBottom: u(20) }}>
                     {p.summary}
                   </span>

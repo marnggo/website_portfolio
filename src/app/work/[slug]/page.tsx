@@ -42,16 +42,16 @@ function DetailView({ p, next }: { p: Project; next: Project }) {
       </header>
       <Slit src={p.slit.src} alt={`${p.name} home page`} offset={p.slit.offset} />
       <FadeContent blur>
-        <p className="ph-d-points mx-auto leading-[1.5]" style={{ width: u(720), marginTop: u(48), fontSize: u(21) }}>
+        <p className="ph-d-points mx-auto leading-[1.5]" style={{ width: u(720), marginTop: u(48), fontSize: u(18) }}>
           {p.story}
         </p>
       </FadeContent>
       <div className="ph-d-shots flex justify-center" style={{ marginTop: u(63.67) }}>
         {p.closeUps.map((c, i) => (
           <FadeContent key={c.src} blur delay={i * 150}>
-            <figure className="ph-d-fig flex flex-col items-center text-center leading-[1.4]" style={{ width: u(600), gap: u(16), fontSize: u(16) }}>
+            <figure className="ph-d-fig flex flex-col items-center text-center leading-[1.4]" style={{ width: u(600), gap: u(16), fontSize: u(14) }}>
               <CloseUpShot c={c} />
-              <figcaption className="ph-d-cap" style={{ width: u(480) }}>{c.caption}</figcaption>
+              {c.caption && <figcaption className="ph-d-cap" style={{ width: u(480) }}>{c.caption}</figcaption>}
             </figure>
           </FadeContent>
         ))}
@@ -63,10 +63,10 @@ function DetailView({ p, next }: { p: Project; next: Project }) {
       )}
       <div className="ph-d-foot flex items-start justify-between" style={{ padding: `${u(71)} ${u(48)} ${u(48)}` }}>
         <p className="flex items-start" style={{ gap: u(14) }}>
-          <span className="font-outfit font-black leading-[1.26] whitespace-nowrap" style={{ fontSize: u(56) }}>
+          <span className="font-outfit font-black leading-[1.26] whitespace-nowrap" style={{ fontSize: u(44) }}>
             {p.number}
           </span>
-          <span className="leading-[1.3]" style={{ width: u(240), fontSize: u(14), marginTop: u(39) }}>
+          <span className="leading-[1.3]" style={{ width: u(240), fontSize: u(14), marginTop: u(31) }}>
             {p.numberCaption}
           </span>
         </p>
