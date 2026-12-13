@@ -83,7 +83,8 @@ body {
 }
 
 /* Links and buttons give a little under the finger. */
-:where(a, button):active {
+/* Not the orbit's discs: they are placed by a transform from their top-left corner, so a press scale would shove them. */
+:where(a, button):not(.disc):active {
   scale: 0.96;
 }
 
@@ -440,3 +441,108 @@ body {
   from { scale: 0 1; }
   to { scale: 1 1; }
 }
+
+/* About: the Figma "Final screens" face. Re-pointing the two families lets the shared playgrounds set in it too. */
+.about {
+  font-family: var(--ff-schibsted), sans-serif;
+  --ff-outfit: var(--ff-schibsted);
+  --ff-inter: var(--ff-schibsted);
+}
+
+/* About intro curtain: GSAP opens it; if script never runs it gets out of the way by itself. */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  animation: intro-off 0s 4s forwards;
+}
+@keyframes intro-off {
+  to { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro { display: none; }
+}
+
+/* ------------------------------------------------------------------ Final screens */
+
+:root {
+  /* 1 Figma px in the 1440 x 900 Final screens frames. */
+  --v: min(calc(100vw / 1440), calc(100svh / 900));
+  --grey: #a3a3a3;
+  --hair: rgb(0 0 0 / 0.14);
+  /* Every face on the site is Schibsted Grotesk now; the old names point at it so shared parts follow. */
+  --ff-outfit: var(--ff-schibsted);
+  --ff-inter: var(--ff-schibsted);
+}
+body {
+  font-family: var(--ff-schibsted), sans-serif;
+  font-weight: 500;
+}
+.t-small { font-size: max(12px, calc(var(--v) * 13)); line-height: 1.25; }
+.t-grey { color: var(--grey); }
+
+/* A line of type that rises out of its own box. */
+.mask { display: block; overflow: clip; overflow-clip-margin: 0.12em; }
+.mask > * { display: block; }
+
+/* An underline that draws from the left under the pointer. */
+.u-draw {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.5s var(--ease-arrive), color 0.3s;
+  padding-bottom: 1px;
+}
+.u-draw:hover, .u-draw:focus-visible, .u-draw[aria-current="page"] { background-size: 100% 1px; }
+
+/* Project discs: colour only where the eye is. */
+.disc {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 999px;
+  transform-origin: 0 0;
+  will-change: transform;
+  transition: filter 0.6s var(--ease-arrive);
+}
+.disc[data-grey="1"] { filter: grayscale(1) contrast(0.75) brightness(1.18) blur(var(--blur, 0px)); }
+.disc[data-grey="0"] { filter: blur(var(--blur, 0px)); }
+
+/* The rings of the type logo turn: outer and inner clockwise, middle against them. */
+@keyframes turn { to { rotate: 360deg; } }
+.ring-cw { animation: turn 38s linear infinite; transform-origin: 50% 50%; transform-box: view-box; }
+.ring-ccw { animation: turn 26s linear infinite reverse; transform-origin: 50% 50%; transform-box: view-box; }
+.ring-slow { animation: turn 60s linear infinite; transform-origin: 50% 50%; transform-box: view-box; }
+/* The same turns for HTML boxes, about their own centre. */
+.spin { animation: turn 9s linear infinite; }
+.spin-slow { animation: turn 40s linear infinite; }
+
+/* The page flips between views without a reload, and the pre-paint flag hides what the loader will bring in. */
+html[data-intro="1"] [data-hide] { visibility: hidden; animation: show-late 0s 14s forwards; }
+/* Before the loader's script runs: the logo's rings and the count wait, so nothing shows and then resets. */
+html[data-intro="1"]:not([data-loading]) [data-ring-mask] { stroke-dasharray: 0 1; }
+html[data-intro="1"]:not([data-loading]) .loader [data-rise-l] { visibility: hidden; }
+@keyframes show-late { to { visibility: visible; } }
+html[data-intro] .loader { visibility: visible; }
+html:not([data-intro]) .loader { display: none; }
+
+/* Buttons on the phone: one solid, one outlined, the same pill. */
+.pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border-radius: 999px;
+  font-weight: 700;
+  transition: background-color 0.3s, color 0.3s, scale 0.3s var(--ease-arrive);
+}
+.pill-solid { background: #000; color: #fff; }
+.pill-line { box-shadow: inset 0 0 0 1.5px #000; }
+.pill-line:hover { background: #000; color: #fff; }
+
+@keyframes roll-in { from { translate: 0 105%; } }
+.roll-in { display: inline-block; animation: roll-in 0.8s var(--ease-arrive) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-cw, .ring-ccw, .ring-slow, .spin, .spin-slow, .roll-in { animation: none; }
+}
+.loader { animation: intro-off 0s 14s forwards; }

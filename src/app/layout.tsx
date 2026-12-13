@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
-import { Inter, Outfit } from "next/font/google";
+import { Schibsted_Grotesk } from "next/font/google";
 import { CursorHint } from "@/components/CursorHint";
-import { ScrollProgress } from "@/components/ScrollProgress";
 import { SmoothScroll } from "@/components/SmoothScroll";
-import { LOAD_PROGRESS } from "@/lib/loadProgress";
+import { Transition } from "@/components/site/Transition";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 
-const outfit = Outfit({ variable: "--ff-outfit", subsets: ["latin"], weight: ["400", "700", "900"] });
-const inter = Inter({ variable: "--ff-inter", subsets: ["latin"], weight: ["400", "700"] });
+const schibsted = Schibsted_Grotesk({ variable: "--ff-schibsted", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://marn.works"),
@@ -31,18 +29,20 @@ const person = {
   sameAs: ["https://www.linkedin.com/in/marione-galman/", "https://github.com/marnggo"],
 };
 
+// Before first paint: a visit that lands on the home page plays the loader, so what it brings in starts hidden.
+const INTRO = `if(location.pathname.replace(/\\/$/,"")===""&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.intro="1"`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${outfit.variable} ${inter.variable} antialiased`}>
+    <html lang="en" className={`${schibsted.variable} antialiased`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: LOAD_PROGRESS }} />
+        <script dangerouslySetInnerHTML={{ __html: INTRO }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }} />
       </head>
       <body>
         {children}
-        
+        <Transition />
         <CursorHint />
-        <ScrollProgress />
         <SmoothScroll />
       </body>
     </html>

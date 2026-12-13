@@ -11,11 +11,11 @@ import { SkillWave } from "@/components/skills/SkillWave";
 import { m, usePhone } from "@/lib/phone";
 import { at, u } from "@/lib/stage";
 
-function Art({ src, style, label }: { src: string; style: CSSProperties; label?: string }) {
+export function Art({ src, style, label }: { src: string; style: CSSProperties; label?: string }) {
   return <Image src={src} alt={label ?? ""} width={100} height={100} unoptimized draggable={false} style={style} />;
 }
 
-type Skill = {
+export type Skill = {
   title: [string, string];
   text: string;
   cursor?: string;
@@ -23,26 +23,26 @@ type Skill = {
   rules: [number, number][];
 };
 
-const SKILLS: Skill[] = [
-  { title: ["Software", "Engineering"], text: "Next.js and TypeScript products, with tests.", cursor: "knock", rules: [[0, 700], [1330, 1440]] },
-  { title: ["Design", "Engineering"], text: "Interfaces and prototypes, designed and built by the same person.", rules: [[0, 780], [1300, 1440]] },
+export const SKILLS: Skill[] = [
+  { title: ["Software", "Engineering"], text: "I build full-stack applications and software, making sure they're properly tested and reliable from end to end.", cursor: "knock", rules: [[0, 700], [1330, 1440]] },
+  { title: ["Design", "Engineering"], text: "Interfaces and prototypes, designed and built by the same me.", rules: [[0, 780], [1300, 1440]] },
   { title: ["AI", "Engineering"], text: "AI workflows that you can pause, edit and check.", rules: [[0, 620], [1181, 1440]] },
-  { title: ["Graphic", "Design"], text: "Posters, type and motion, and the shaders that draw them.", cursor: "push", rules: [[0, 580]] },
+  { title: ["Graphic", "Design"], text: "Posters, type and motion.", cursor: "push", rules: [[0, 580]] },
 ];
 const INTRO = "I design and build websites and mobile apps end to end, from UX research to finished UI and the code that ships it.";
 
 // Figma px in the one 1440 x 1024 frame. The top holds the title and the index; the playground band holds the horizon.
 const ROW = 88;
 const BAND_TOP = 440;
-const BAND_H = 560;
-const CONTROLS = 320; // the controls' top in the band: under the horizon, on the left, the same for every skill
-const CROP = [100, 924]; // the slice of each skill's drawing the band shows, centred on its horizon (y 512)
-const S = BAND_H / (CROP[1] - CROP[0]);
-const WAVE_W = 880;
+export const BAND_H = 560;
+export const CONTROLS = 320; // the controls' top in the band: under the horizon, on the left, the same for every skill
+export const CROP = [100, 924]; // the slice of each skill's drawing the band shows, centred on its horizon (y 512)
+export const S = BAND_H / (CROP[1] - CROP[0]);
+export const WAVE_W = 880;
 // Phone: the band shows the same slice of each drawing, 880 Figma px wide across the 390 px screen.
-const PHONE_U = `calc(var(--m) * ${(390 / 880 / S).toFixed(4)})`;
+export const PHONE_U = `calc(var(--m) * ${(390 / 880 / S).toFixed(4)})`;
 
-function Meter({ label, value, min, max, unit, onChange }: { label: string; value: number; min: number; max: number; unit: string; onChange: (v: number) => void }) {
+export function Meter({ label, value, min, max, unit, onChange }: { label: string; value: number; min: number; max: number; unit: string; onChange: (v: number) => void }) {
   return (
     <label className="block font-inter leading-[1.4]" data-cursor="slide">
       <span className="flex justify-between">
@@ -65,7 +65,7 @@ function Meter({ label, value, min, max, unit, onChange }: { label: string; valu
 }
 
 /** A labelled text field with an underline. Enter calls onEnter when given. */
-function Field({ label, value, max, onChange, onEnter }: { label: string; value: string; max: number; onChange: (v: string) => void; onEnter?: () => void }) {
+export function Field({ label, value, max, onChange, onEnter }: { label: string; value: string; max: number; onChange: (v: string) => void; onEnter?: () => void }) {
   return (
     <label className="block font-inter leading-[1.4]" data-cursor="type">
       <span className="block">{label}</span>
@@ -88,7 +88,7 @@ function Field({ label, value, max, onChange, onEnter }: { label: string; value:
 }
 
 /** A plain-text action, underlined under the pointer, like the menu words. */
-function Action({ children, onClick, cursor }: { children: ReactNode; onClick: () => void; cursor: string }) {
+export function Action({ children, onClick, cursor }: { children: ReactNode; onClick: () => void; cursor: string }) {
   return (
     <button type="button" onClick={onClick} data-cursor={cursor} className="nav-word font-inter leading-[1.4]">
       {children}
@@ -97,11 +97,11 @@ function Action({ children, onClick, cursor }: { children: ReactNode; onClick: (
 }
 
 /** A piece of the horizon across the band, from `left` to `right` (CSS lengths from the band's left edge). */
-function Horizon({ left, right }: { left: string; right: string }) {
+export function Horizon({ left, right }: { left: string; right: string }) {
   return <div aria-hidden className="absolute h-[2px] bg-black" style={{ top: "calc(50% - 1px)", left, width: `calc(${right} - ${left})` }} />;
 }
 // x in a skill's drawing -> its place in the band: drawings are scaled from the right edge.
-const bandX = (x: number) => (x <= 0 ? "0px" : x >= 1440 ? "100%" : `calc(100% - ${u((1440 - x) * S)})`);
+export const bandX = (x: number) => (x <= 0 ? "0px" : x >= 1440 ? "100%" : `calc(100% - ${u((1440 - x) * S)})`);
 
 type View = number | null; // a skill, or the skill sets intro
 

@@ -12,6 +12,14 @@ export type CloseUp = {
 export type Project = {
   slug: string;
   name: string;
+  /** The name as the Final screens set it, in sentence case. */
+  title: string;
+  /** What kind of thing it is, for the orbit labels and the list. */
+  kind: string;
+  /** The one figure the list shows. */
+  inNumbers: string;
+  /** The story's heading on the case study. */
+  why: string;
   verb: string;
   color: string;
   /** Text and line colour on the circle view. */
@@ -40,6 +48,10 @@ export type Project = {
 export const projects: Project[] = [
   {
     slug: "brevity",
+    title: "Brevity",
+    kind: "Landing page, WebGL",
+    inNumbers: "176.4 KB of first-load JavaScript",
+    why: "Why the hero distils a transcript",
     name: "BREVITY",
     verb: "CUT",
     color: "#FF6A13",
@@ -53,7 +65,7 @@ export const projects: Project[] = [
     titleSize: 143.24,
     slit: { src: "/figma/slit-brevity.png", offset: -0.167 },
     story:
-      "Most AI meeting tools drown landing pages in generic dashboard screenshots and buzzwords. I wanted the hero section to demonstrate the product's core promise at a single glance—literally distilling a wall of raw transcript down into a bold, focused brief—while proving that expressive WebGL shaders don't have to come at the cost of snappy load times or accessibility.",
+      "Most AI meeting tools drown their landing pages in dashboard screenshots and buzzwords. I wanted the hero to show the product's promise at a glance, by boiling a wall of raw transcript down into one short brief, and to prove that expressive WebGL shaders don't have to cost load time or accessibility. The extraction you see is a scripted demo, not a live model.",
     closeUps: [
       {
         src: "/figma/cu-brevity-extract.png",
@@ -72,6 +84,10 @@ export const projects: Project[] = [
   },
   {
     slug: "shader-studio",
+    title: "Shader Studio",
+    kind: "Creative tool, GLSL",
+    inNumbers: "7.3 KB is the whole shader",
+    why: "Why the poster is drawn live",
     name: "SHADER STUDIO",
     verb: "DISTORT",
     color: "#5A1B4E",
@@ -103,6 +119,10 @@ export const projects: Project[] = [
   },
   {
     slug: "traffic-jam",
+    title: "Traffic Jam",
+    kind: "Simulation",
+    inNumbers: "75 drivers, following four rules",
+    why: "Why you hold one driver still",
     name: "TRAFFIC JAM",
     verb: "BRAKE",
     color: "#17715A",
@@ -112,7 +132,7 @@ export const projects: Project[] = [
     numberCaption: "drivers, following four rules",
     summary: "A ring-road simulation where you hold one driver still and watch a traffic jam spread back through 75 cars.",
     intro:
-      "A playable explainer of why traffic jams happen for no reason. 75 drivers share one ring road and follow the same four rules.",
+      "A playable explainer of why traffic jams happen for no reason.",
     titleSize: 123.24,
     slit: { src: "/figma/slit-traffic-jam.png", offset: -1.0438 },
     story:
@@ -135,6 +155,10 @@ export const projects: Project[] = [
   },
   {
     slug: "air-theremin",
+    title: "Air Theremin",
+    kind: "Instrument, hand tracking",
+    inNumbers: "100% on-device AI, no backend",
+    why: "Why the tracking stays on your device",
     name: "AIR THEREMIN",
     verb: "PLAY",
     color: "#C8321F",
@@ -165,6 +189,10 @@ export const projects: Project[] = [
   },
   {
     slug: "ai-search",
+    title: "AI Search",
+    kind: "Scroll explainer",
+    inNumbers: "200 passages from 25 articles",
+    why: "Why the search is shown in layers",
     name: "AI SEARCH",
     verb: "SEARCH",
     color: "#2F4BD8",
@@ -197,6 +225,10 @@ export const projects: Project[] = [
   },
   {
     slug: "splice",
+    title: "Splice",
+    kind: "Agent interface",
+    inNumbers: "23.8 s for a six-step run",
+    why: "Why every step can be paused",
     name: "SPLICE",
     verb: "INTERRUPT",
     color: "#E4E4DE",

@@ -39,3 +39,6 @@ export function scrollToId(id: string, smooth = true) {
   if (!smooth || matchMedia("(prefers-reduced-motion: reduce)").matches) window.scrollTo(0, y);
   else scrollToY(y);
 }
+
+/** The live Lenis instance, or null. */
+export const getLenis = () => lenis;

@@ -56,3 +56,7 @@ next-env.d.ts
 
 # browser automation output
 .playwright-mcp/
+
+# private and draft content
+/resume/
+/site-copy.md

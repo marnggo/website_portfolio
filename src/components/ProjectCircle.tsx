@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { DRIVER_RING, DRIVERS } from "@/data/drivers";
 import { AiSearchCircle } from "@/components/AiSearchCircle";
-import { useLoop, wave } from "@/lib/useLoop";
+import { LoopPaused, useLoop, wave } from "@/lib/useLoop";
 
 // Positions are Figma px inside the 600 x 600 circle, turned into percentages so the
 // same art draws the big circle (600) and the list miniature (115).
@@ -210,6 +210,7 @@ function AiSearch() {
   useLoop(root, (t) => {
     const ph = t % AI_LOOP;
     const i = AI_KEYS.findIndex(([k]) => k > ph);
+    if (i < 1) return; // a NaN or edge phase: keep the last frame
     const [t0, p0] = AI_KEYS[i - 1];
     const [t1, p1] = AI_KEYS[i];
     setP(p0 + (p1 - p0) * easeInOut((ph - t0) / (t1 - t0)));
@@ -316,11 +317,13 @@ const art: Record<string, () => ReactNode> = {
 };
 
 /** The project's circle art, looping slowly (Brevity stays still). Size it with the wrapper's style. */
-export function ProjectCircle({ slug, style, className }: { slug: string; style?: CSSProperties; className?: string }) {
+export function ProjectCircle({ slug, style, className, paused = false }: { slug: string; style?: CSSProperties; className?: string; paused?: boolean }) {
   const Art = art[slug];
   return (
     <div className={`relative aspect-square ${className ?? ""}`} style={style} aria-hidden>
-      <Art key={slug} />
+      <LoopPaused value={paused}>
+        <Art key={slug} />
+      </LoopPaused>
     </div>
   );
 }

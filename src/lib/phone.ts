@@ -14,3 +14,15 @@ export const usePhone = () => useSyncExternalStore(subscribe, () => matchMedia(Q
 
 /** Phone px -> CSS length, scaled by --m (1 on a 390-wide phone). */
 export const m = (n: number) => `calc(var(--m) * ${n})`;
+
+/**
+ * False on the server and the hydrating render, true once the client has committed: usePhone() is settled
+ * by then, so entrance timelines gated on it build once, on the real layout.
+ */
+export function useHydrated() {
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+}
