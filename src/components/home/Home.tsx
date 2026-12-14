@@ -121,6 +121,7 @@ export function Home() {
     spin: Array(N).fill(0) as number[],
     pressed: null as number | null, // the disc under a held button
     armed: null as number | null, // the disc that was already settled at the front when the press began
+    auto: null as gsap.core.Tween | null, // the auto turn's tween; any steering kills it
     squeeze: Array(N).fill(1) as number[], // 1 at rest, dips while pressed; scales about the disc's centre
     spinV: Array(N).fill(0) as number[],
     drag: null as { i: number; x: number; y: number; x0: number; y0: number; moved: boolean; id: number; vel: number; t: number; done: boolean } | null,
@@ -272,6 +273,7 @@ export function Home() {
         if (L.idle > 5.5 && L.hover === null && !L.drag && L.enter[N - 1] === 1 && !document.hidden) {
           L.idle = 0;
           turnTo(Math.round(L.rot) + 1);
+          L.auto = turn.current;
         }
       }
 
@@ -429,9 +431,8 @@ export function Home() {
     if (e.button === 0 && i >= 0) L.pressed = i;
     if (L.view === "orbit") {
       L.idle = 0;
-      // Only a disc resting at the front opens; one the auto turn is carrying there is still just being picked.
-      const turning = turn.current?.isActive() || Math.abs(L.rot - Math.round(L.rot)) > 0.02 || (i >= 0 && Math.abs(L.spin[i] - L.rot) > 0.05);
-      L.armed = i >= 0 && i === L.sel && !turning ? i : null;
+      // The front disc opens, even while the ring settles from the visitor's own drag or scroll; one the auto turn is carrying there is still just being picked.
+      L.armed = i >= 0 && i === L.sel && !L.auto?.isActive() ? i : null;
     }
     if (L.view !== "orbit" || e.button !== 0 || i < 0) return;
     L.drag = { i, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, id: e.pointerId, vel: 0, t: e.timeStamp, done: false };
