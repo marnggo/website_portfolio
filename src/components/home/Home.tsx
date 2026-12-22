@@ -131,7 +131,6 @@ export function Home() {
   const discs = useRef<(HTMLAnchorElement | null)[]>([]);
   const hz = useRef<{ back: SVGPathElement | null; front: SVGPathElement | null; prog: SVGPathElement | null; svg: SVGSVGElement | null }>({ back: null, front: null, prog: null, svg: null });
   const focus = useRef<HTMLDivElement>(null);
-  const tag = useRef<HTMLDivElement>(null);
   const braces = useRef<HTMLDivElement>(null);
   const logo = useRef<HTMLDivElement>(null);
   const braceAt = useRef<{ x: number; y: number; h: number } | null>(null);
@@ -324,14 +323,10 @@ export function Home() {
         const c = innerWidth < 768 ? map(195, 122) : map(740, 450);
         logo.current.style.transform = `translate3d(${c.x}px, ${c.y}px, 0)`;
       }
-      // The orbit's front spot: its focus rings, and the label under a hovered disc.
+      // The orbit's front spot: its focus rings.
       if (focus.current) {
         const f = orbitAt(90).p;
         focus.current.style.transform = `translate3d(${f.x}px, ${f.y}px, 0)`;
-      }
-      if (tag.current && L.hover !== null && L.view === "orbit") {
-        const c = L.cur[L.hover];
-        tag.current.style.transform = `translate3d(${c.cx}px, ${c.cy + c.d / 2 + 14}px, 0)`;
       }
       // Grid: the braces close around the hovered disc.
       if (braces.current && L.view === "grid") {
@@ -842,23 +837,6 @@ export function Home() {
               </span>
             </span>
           </p>
-          {/* A hovered disc away from the front names itself underneath. */}
-          <div ref={tag} aria-hidden className="pointer-events-none absolute left-0 top-0 text-center" style={{ zIndex: 43, opacity: hover !== null && hover !== sel ? 1 : 0, transition: "opacity 0.3s" }}>
-            {hover !== null && (
-              <div className="-translate-x-1/2 whitespace-nowrap leading-[1.35]">
-                <span className="mask">
-                  <span className="roll-in font-bold" key={hover}>
-                    {projects[hover].title}
-                  </span>
-                </span>
-                <span className="mask">
-                  <span className="roll-in" key={`k${hover}`} style={{ animationDelay: "0.05s" }}>
-                    {projects[hover].kind}
-                  </span>
-                </span>
-              </div>
-            )}
-          </div>
         </div>
       )}
 
@@ -1036,9 +1014,6 @@ export function Home() {
           <span data-small-mark className="absolute font-bold leading-none tracking-[-0.055em]" style={phone ? { left: 16, top: 18, fontSize: 22 } : { left: v(20), top: v(18), fontSize: "max(20px, calc(var(--v) * 24))" }}>
             marn
           </span>
-          <p className="t-small mask absolute" style={{ left: phone ? 16 : v(20), bottom: phone ? 24 : v(20) }}>
-            <span data-rise-l>Loading six projects</span>
-          </p>
           <p className="mask absolute font-bold tracking-[-0.04em]" style={{ right: phone ? 12 : v(16), bottom: phone ? 12 : v(10), fontSize: phone ? 72 : v(120) }}>
             <span data-rise-l>
               <Count n={pct} />
