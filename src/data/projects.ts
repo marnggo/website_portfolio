@@ -34,13 +34,13 @@ export type Project = {
   intro: string;
   /** Detail view title size in Figma px (long names are set smaller). */
   titleSize: number;
-  slit: { src: string; /** image top offset, as a fraction of the slit height */ offset: number };
+  slit?: { src: string; /** image top offset, as a fraction of the slit height */ offset: number };
   /** Why it was made, under the slit. */
   story: string;
   /** Small print near the bottom of the detail view, e.g. test results. */
   note?: string;
   closeUps: [CloseUp, CloseUp];
-  devUrl: string;
+  devUrl?: string;
   /** marn.works/<path>: a redirect page in public/ forwards it to where the project is hosted. */
   liveUrl: string;
 };
@@ -257,6 +257,39 @@ export const projects: Project[] = [
     ],
     devUrl: "http://localhost:3001",
     liveUrl: "https://marn.works/project-splice/",
+  },
+  {
+    slug: "koigiri",
+    title: "Koigiri",
+    kind: "Landing page, scroll story",
+    inNumbers: "6 kanji, one for each chapter",
+    why: "Why you travel through the kanji",
+    name: "KOIGIRI",
+    verb: "ENTER",
+    color: "#F6C22D",
+    circleInk: "#14261F",
+    detailInk: "#14261F",
+    number: "6",
+    numberCaption: "kanji to scroll through, one for each chapter",
+    summary: "A landing page for a made-up Japanese hot spring inn, where scrolling carries you through one giant kanji per chapter.",
+    intro:
+      "Not a real inn: a sample landing page for a fictional hot spring inn in the mountains, where scrolling carries you through one giant kanji after another.",
+    titleSize: 143.24,
+    story:
+      "Every chapter opens on a single kanji cut out of flat colour, with a photograph waiting behind it: 山 for the mountain, 室 for the rooms, 湯 for the baths. As you scroll, you pass through the character's widest stroke and come out inside the picture, so the word for a place becomes the way into it. The dinner menu unrolls from right to left, the way Japanese is traditionally read, and the last chapter runs in reverse, pulling back out of 宿, the inn itself, to leave you at the booking form. The form works out the price of a stay, but nothing you enter is sent anywhere.",
+    closeUps: [
+      {
+        src: "/figma/cu-koigiri-room.webp",
+        w: 391,
+        h: 400,
+      },
+      {
+        src: "/figma/cu-koigiri-book.webp",
+        w: 344,
+        h: 400,
+      },
+    ],
+    liveUrl: "https://marn.works/jInn/",
   },
 ];
 

@@ -49,7 +49,7 @@ export function Nav({ current, giant = false }: { current: Page; giant?: boolean
     };
   }, [open]);
 
-  // The sheet drops from the top edge, its words rise one after another and the six discs roll in.
+  // The sheet drops from the top edge, its words rise one after another and the discs roll in.
   useGSAP(
     () => {
       const q = gsap.utils.selector(sheet);
@@ -70,7 +70,7 @@ export function Nav({ current, giant = false }: { current: Page; giant?: boolean
     else if (open) {
       t.timeScale(1).play();
       // The discs only exist while the sheet is open (each one is a live loop).
-      gsap.from(sheet.current!.querySelectorAll("[data-dot]"), { scale: 0, rotate: -120, duration: 1, stagger: 0.05, delay: 0.55, ease: "back.out(1.6)" });
+      gsap.from(sheet.current!.querySelectorAll("a[data-dot]"), { scale: 0, rotate: -120, duration: 1, stagger: 0.05, delay: 0.55, ease: "back.out(1.6)" });
     }
     else if (t.progress() > 0) t.timeScale(1.8).reverse();
   }, [open]);
@@ -147,7 +147,7 @@ export function Nav({ current, giant = false }: { current: Page; giant?: boolean
         ))}
         <div className="mt-auto flex gap-2">
           {open && projects.map((p) => (
-            <TLink key={p.slug} href={`/work/${p.slug}`} label={p.title} aria-label={p.title} onClick={() => setOpen(false)} data-dot className="block size-12 overflow-hidden rounded-full">
+            <TLink key={p.slug} href={`/work/${p.slug}`} label={p.title} aria-label={p.title} onClick={() => setOpen(false)} data-dot className="block aspect-square min-w-0 max-w-12 flex-1 overflow-hidden rounded-full">
               <ProjectCircle slug={p.slug} className="size-full" />
             </TLink>
           ))}

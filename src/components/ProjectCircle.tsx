@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { DRIVER_RING, DRIVERS } from "@/data/drivers";
 import { AiSearchCircle } from "@/components/AiSearchCircle";
 import { LoopPaused, useLoop, wave } from "@/lib/useLoop";
@@ -305,6 +305,43 @@ function Splice() {
   );
 }
 
+/* ---------------------------------------------------------------- Koigiri */
+
+// The site's own 山 on a 1000 grid, and its move: in through the middle stroke and back out.
+const YAMA = "M64 960V306H246V736H407V70H593V736H754V306H936V960H754V896H246V960Z";
+/** z = 0: the whole kanji, centred. z = 1: the middle stroke fills the circle. */
+const yamaAt = (z: number) => {
+  const s = 0.42 * (3.6 / 0.42) ** z;
+  return `translate(${300 - 498 * s} ${300 - (515 - 33 * z) * s}) scale(${s})`;
+};
+
+function Koigiri() {
+  const root = useRef<HTMLDivElement>(null);
+  const kanji = useRef<SVGPathElement>(null);
+  const photo = useRef<SVGImageElement>(null);
+  const clip = useId();
+
+  useLoop(root, (t) => {
+    const out = wave(t, 10); // 1 = the whole kanji, 0 = inside the photograph
+    kanji.current!.setAttribute("transform", yamaAt(easeInOut(1 - out)));
+    photo.current!.setAttribute("transform", `translate(300 300) scale(${1 + 0.2 * out}) translate(-300 -300)`);
+  });
+
+  return (
+    <div ref={root} className="absolute inset-0 overflow-hidden rounded-full">
+      <svg viewBox="0 0 600 600" className="size-full">
+        <clipPath id={clip}>
+          <path ref={kanji} d={YAMA} transform={yamaAt(0)} />
+        </clipPath>
+        <rect width={600} height={600} fill="#F6C22D" />
+        <g clipPath={`url(#${clip})`}>
+          <image ref={photo} href="/figma/koigiri-mountain.webp" width={600} height={600} />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------- */
 
 const art: Record<string, () => ReactNode> = {
@@ -314,6 +351,7 @@ const art: Record<string, () => ReactNode> = {
   "air-theremin": () => <AirTheremin />,
   "ai-search": () => <AiSearch />,
   splice: () => <Splice />,
+  koigiri: () => <Koigiri />,
 };
 
 /** The project's circle art, looping slowly (Brevity stays still). Size it with the wrapper's style. */

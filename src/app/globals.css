@@ -485,6 +485,8 @@ body {
 /* A line of type that rises out of its own box. */
 .mask { display: block; overflow: clip; overflow-clip-margin: 0.12em; }
 .mask > * { display: block; }
+/* SplitText letter masks on the big names: room for descenders (g, y). */
+[data-title] *, [data-next-title] * { overflow-clip-margin: 0.15em; }
 
 /* An underline that draws from the left under the pointer. */
 .u-draw {

@@ -19,6 +19,8 @@ type Pt = { x: number; y: number };
 type Disc = { cx: number; cy: number; d: number; blur: number; rot: number; z: number };
 
 const N = projects.length;
+const STEP = 360 / N; // degrees between neighbours on the ring
+const PHONE_ROW = `min(72px, calc((100svh - 210px) / ${N}))`; // list rows shrink so the hint clears the view switch
 const BASE = 400; // every disc is a 400px box moved and scaled by transform only
 const deg = Math.PI / 180;
 
@@ -83,7 +85,7 @@ export function Brace({ side, style, className }: { side: "l" | "r"; style?: CSS
 }
 
 /**
- * The home page, frames 00-05 and 10-11. One set of six live discs plays every part: the loader draws the ring
+ * The home page, frames 00-05 and 10-11. One set of live discs plays every part: the loader draws the ring
  * the discs then ride in on; Orbit turns them around the type logo (wheel, swipe, or the list on the left);
  * Grid and List send the same discs flying to their new places; a click flies the disc into its case study.
  */
@@ -102,7 +104,7 @@ export function Home() {
   // Everything the frame loop reads; refs so the loop never restarts.
   const live = useRef({
     view: lastView as View,
-    rot: 0, // the ring's turn, in projects: disc i sits at 90° + (i - rot) * 60°
+    rot: 0, // the ring's turn, in projects: disc i sits at 90° + (i - rot) * STEP
     hover: null as number | null,
     sel: 0,
     enter: Array(N).fill(1) as number[], // 0..1 per disc: riding in along the ring
@@ -117,7 +119,7 @@ export function Home() {
     listMark: null as DOMRect | null, // the List switch: the discs leaving for the list gather at its bottom-right corner
     toList: false, // true from the switch into list until the first row is hovered
     box: null as DOMRect | null,
-    // Each disc chases the ring on a spring of its own, so a turn ripples through the six and overshoots a little.
+    // Each disc chases the ring on a spring of its own, so a turn ripples through them and overshoots a little.
     spin: Array(N).fill(0) as number[],
     pressed: null as number | null, // the disc under a held button
     armed: null as number | null, // the disc that was already settled at the front when the press began
@@ -181,7 +183,7 @@ export function Home() {
       return { cx: lerp(home.x, L.follow.x, v), cy: lerp(home.y, L.follow.y, v), d, blur: 0, rot: (1 - L.vis[i]) * -90, z: 30 + Math.round(L.vis[i] * 10) };
     }
     const e = L.enter[i];
-    const a = 90 + (i - L.spin[i]) * 60 - (1 - e) * 300;
+    const a = 90 + (i - L.spin[i]) * STEP - (1 - e) * 300;
     const { p, s } = orbitAt(a);
     const g = geo();
     // A slow bob and breath that fades to nothing at the front, so the picked disc rests dead centre.
@@ -457,14 +459,14 @@ export function Home() {
     const dy = (e.clientY - D.y) / k;
     D.x = e.clientX;
     D.y = e.clientY;
-    const th = (90 + (D.i - L.rot) * 60) * deg;
+    const th = (90 + (D.i - L.rot) * STEP) * deg;
     const tx = -g.A.x * Math.sin(th) + g.B.x * Math.cos(th);
     const ty = -g.A.y * Math.sin(th) + g.B.y * Math.cos(th);
     const len = Math.hypot(tx, ty);
     // Where the ring runs steep and short (its ends) a floor on the length keeps the turn from racing.
     const dTheta = (dx * tx + dy * ty) / (len * Math.max(len, innerWidth < 768 ? 120 : 380));
     const prev = L.rot;
-    L.rot -= dTheta / deg / 60;
+    L.rot -= dTheta / deg / STEP;
     const dt = Math.max(1, e.timeStamp - D.t) / 1000;
     D.vel = lerp(D.vel, (L.rot - prev) / dt, 0.4);
     D.t = e.timeStamp;
@@ -771,7 +773,7 @@ export function Home() {
         </div>
       </div>
 
-      {/* The six discs. Each is the link to its case study. */}
+      {/* The discs. Each is the link to its case study. */}
       <div data-hide>
         {projects.map((pr, i) => (
           <a
@@ -880,15 +882,15 @@ export function Home() {
         </div>
       )}
 
-      {/* ---------------- Grid: six cells the discs fly into; the braces close on the one under the pointer. */}
+      {/* ---------------- Grid: the cells the discs fly into; the braces close on the one under the pointer. */}
       {view === "grid" && (
         <>
           <div
             className="absolute grid"
             style={
               phone
-                ? { left: 16, right: 16, top: 96, bottom: 120, gridTemplateColumns: "1fr 1fr", gap: 18 }
-                : { left: `calc(50% - ${v(470)})`, width: v(940), top: `calc(50% - ${v(320)})`, height: v(640), gridTemplateColumns: "repeat(3, 1fr)", columnGap: v(110), rowGap: v(60) }
+                ? { left: 16, right: 16, top: 96, bottom: 120, gridTemplateColumns: "1fr 1fr", gridAutoRows: "minmax(0, 1fr)", gap: 18 }
+                : { left: `calc(50% - ${v(480)})`, width: v(960), top: `calc(50% - ${v(320)})`, height: v(640), gridTemplateColumns: "repeat(4, 1fr)", columnGap: v(70), rowGap: v(60) }
             }
           >
             {projects.map((pr) => (
@@ -919,7 +921,7 @@ export function Home() {
         </>
       )}
 
-      {/* ---------------- List: a table of the six; the picked disc trails the pointer. */}
+      {/* ---------------- List: a table of the projects; the picked disc trails the pointer. */}
       {view === "list" && (
         <div data-list className="absolute inset-0" style={{ zIndex: 25 }} onPointerLeave={() => (live.current.pointer = null)}>
           {!phone &&
@@ -941,7 +943,7 @@ export function Home() {
           )}
           <ul className="absolute inset-x-0" style={phone ? { top: 92 } : { top: `calc(50% + ${v(250 - 450)})` }} onPointerLeave={hoverOut}>
             {projects.map((pr, i) => (
-              <li key={pr.slug} data-row className="relative" style={{ height: phone ? 72 : v(56) }}>
+              <li key={pr.slug} data-row className="relative" style={{ height: phone ? PHONE_ROW : v(56) }}>
                 <div data-line aria-hidden className="absolute top-0 h-px" style={{ left: phone ? 16 : 0, right: phone ? 16 : 0, background: "var(--hair)" }} />
                 <a
                   href={`/work/${pr.slug}`}
@@ -975,7 +977,7 @@ export function Home() {
             </li>
           </ul>
           {phone && (
-            <p className="absolute" style={{ left: 16, top: 92 + 6 * 72 + 24, fontSize: 13 }}>
+            <p className="absolute" style={{ left: 16, top: `calc(116px + ${N} * ${PHONE_ROW})`, fontSize: 13 }}>
               Tap again to open
             </p>
           )}
