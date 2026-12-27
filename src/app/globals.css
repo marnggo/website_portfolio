@@ -571,3 +571,14 @@ html:not([data-intro]) .loader { display: none; }
 .case-tint header > [aria-hidden] { background: var(--tint); }
 /* Nothing scrolls under the bar while the first screen is pinned, so it needs no ground there. */
 .case-pinned header > [aria-hidden] { opacity: 0; }
+
+/* The row of parts at the foot of the page. Like the bar at the top, it takes the ground it is on once something can pass under it. */
+.case { --bar: max(48px, calc(var(--v) * 56)); }
+.case-bar { position: fixed; inset: auto 0 0; z-index: 39; height: var(--bar); pointer-events: none; transition: color 0.4s, background-color 0.4s; }
+.case-bar button { pointer-events: auto; }
+.case-bar[data-ground] { background: #fff; }
+.case-bar[data-tint] { background: var(--foot, var(--tint)); color: var(--foot-ink, var(--tint-ink)); }
+.case-bar[data-tint] .t-grey { color: inherit; opacity: 0.75; }
+@keyframes nudge-down { 0%, 55%, 100% { translate: 0 0; } 28% { translate: 0 3px; } }
+.nudge-down { animation: nudge-down 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .nudge-down { animation: none; } }

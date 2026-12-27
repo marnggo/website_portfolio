@@ -7,6 +7,7 @@ import { SplitText } from "gsap/SplitText";
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { hypothesis } from "@/components/case/hypothesis";
+import { Down, goToPart, Progress } from "@/components/case/Progress";
 import { Brace } from "@/components/home/Home";
 import { ProjectCircle } from "@/components/ProjectCircle";
 import { Nav } from "@/components/site/Nav";
@@ -40,7 +41,7 @@ const columns = (shots: { w: number; h: number }[]) => {
  * and floods the screen with the project's colour from behind the disc, and the hypothesis arrives there in
  * the project's own way (see hypothesis.ts). Then: the project itself, the decisions between opening
  * brackets, how it would be measured, what was learned, and the next project's disc, which flies into its page.
- * Without motion the same sections simply follow each other.
+ * A bar along the bottom keeps your place (see Progress.tsx). Without motion the same sections simply follow each other.
  */
 export function CaseStudy({ p, next }: { p: Project; next: Project }) {
   const root = useRef<HTMLDivElement>(null);
@@ -89,8 +90,9 @@ export function CaseStudy({ p, next }: { p: Project; next: Project }) {
       const cx = home.left + home.width / 2 - box.left;
       const cy = home.top + home.height / 2 - box.top;
       const R = Math.hypot(Math.max(cx, W - cx), Math.max(Math.abs(cy), box.height - cy));
+      const foot = box.height - one("[data-bar]").offsetHeight; // everything here rests on the bar
       const small = phone ? 72 : 130 * (home.width / 480);
-      const rest = phone ? { x: W - 16 - small / 2, y: box.height - 24 - small / 2 } : { x: 20 * (home.width / 480) + small / 2, y: box.height - 40 * (home.width / 480) - small / 2 };
+      const rest = phone ? { x: W - 16 - small / 2, y: foot - 24 - small / 2 } : { x: 20 * (home.width / 480) + small / 2, y: foot - 40 * (home.width / 480) - small / 2 };
       const said = hypothesis[p.slug]({ panel, text: one("[data-bet]"), phone, onRevert: (f) => undo.push(f) });
       const because = SplitText.create(q("[data-because]"), { type: "lines", mask: "lines" });
       const flood = gsap
@@ -105,7 +107,7 @@ export function CaseStudy({ p, next }: { p: Project; next: Project }) {
         .add(said.duration(1).timeScale(1 / 4.4), 1.5)
         .from(because.lines, { yPercent: 110, duration: 0.6, stagger: 0.12, ease: "power3.out" }, 5.3)
         .to({}, { duration: 1 }, 6.2);
-      const pin = ScrollTrigger.create({ trigger: stage, start: "bottom bottom", end: () => `+=${innerHeight * (phone ? 3 : 3.6)}`, pin: true, scrub: 0.5, animation: flood, toggleClass: { targets: root.current!, className: "case-pinned" } });
+      const pin = ScrollTrigger.create({ id: "case-pin", trigger: stage, start: "bottom bottom", end: () => `+=${innerHeight * (phone ? 3 : 3.6)}`, pin: true, scrub: 0.5, animation: flood, toggleClass: { targets: root.current!, className: "case-pinned" } });
 
       // ---- The project opens from a window to the full width of the page.
       const screen = one("[data-screen]");
@@ -242,6 +244,7 @@ export function CaseStudy({ p, next }: { p: Project; next: Project }) {
   return (
     <div ref={root} className="case bg-white" style={{ "--tint": p.color, "--tint-ink": p.circleInk } as CSSProperties}>
       <Nav current="work" />
+      <Progress phone={phone} />
       <main>
         {/* ---------------- The first screen, and the hypothesis that opens behind it */}
         <div data-stage className="relative overflow-clip">
@@ -249,7 +252,7 @@ export function CaseStudy({ p, next }: { p: Project; next: Project }) {
           {disc}
           {braces}
           {phone ? (
-            <div className="relative flex min-h-svh flex-col" style={{ padding: "calc(var(--m) * 492) 16px 20px" }}>
+            <div className="relative flex min-h-svh flex-col" style={{ padding: "calc(var(--m) * 492) 16px calc(20px + var(--bar))" }}>
               <div data-leave className="absolute" style={{ left: 12, top: 56 }}>
                 <h1 data-title className="whitespace-nowrap font-bold leading-none tracking-[-0.045em]" style={{ fontSize: titleSize(p.title, true) }}>
                   {p.title}
@@ -290,17 +293,21 @@ export function CaseStudy({ p, next }: { p: Project; next: Project }) {
                 <p data-lead className="leading-[1.4]" style={{ fontSize: "max(15px, calc(var(--v) * 18))" }}>
                   {p.intro}
                 </p>
-                <a href={p.liveUrl} target="_blank" rel="noopener noreferrer" data-cursor="visit" className="u-draw inline-block font-bold" style={{ marginTop: v(32), fontSize: "max(14px, calc(var(--v) * 16))" }}>
-                  <span className="mask">
-                    <span data-rise>Visit the site</span>
-                  </span>
-                </a>
+                <div className="flex font-bold" style={{ gap: v(28), marginTop: v(32), fontSize: "max(14px, calc(var(--v) * 16))" }}>
+                  <button type="button" onClick={() => goToPart(1)} className="u-draw">
+                    <span className="mask">
+                      <span data-rise className="flex! items-center gap-2">
+                        Scroll to read <Down />
+                      </span>
+                    </span>
+                  </button>
+                  <a href={p.liveUrl} target="_blank" rel="noopener noreferrer" data-cursor="visit" className="u-draw">
+                    <span className="mask">
+                      <span data-rise>Visit the site</span>
+                    </span>
+                  </a>
+                </div>
               </div>
-              <TLink data-leave href="/" label="Work" className="t-small u-draw absolute font-bold" style={{ left: v(20), bottom: v(20) }}>
-                <span className="mask">
-                  <span data-rise>Back to all work</span>
-                </span>
-              </TLink>
               <TLink href={`/work/${next.slug}`} label={next.title} data-leave className="t-small u-draw absolute font-bold" style={{ right: v(20), bottom: v(20) }}>
                 <span className="mask">
                   <span data-rise>Next: {next.title}</span>
@@ -310,8 +317,8 @@ export function CaseStudy({ p, next }: { p: Project; next: Project }) {
           )}
         </section>
 
-        <section data-panel aria-label="Hypothesis" className="relative overflow-clip" style={{ minHeight: "100svh", background: "var(--tint)", color: "var(--tint-ink)" }}>
-          <div data-face className="flex min-h-svh flex-col" style={phone ? { padding: "76px 16px 28px" } : { padding: `${v(96)} ${v(20)} ${v(48)}` }}>
+        <section data-panel data-part aria-label="Hypothesis" className="relative overflow-clip" style={{ minHeight: "100svh", background: "var(--tint)", color: "var(--tint-ink)" }}>
+          <div data-face className="flex min-h-svh flex-col" style={phone ? { padding: "76px 16px calc(28px + var(--bar))" } : { padding: `${v(96)} ${v(20)} calc(${v(48)} + var(--bar))` }}>
             <h2 className="mask font-bold tracking-[-0.03em]" style={{ fontSize: phone ? 20 : "max(20px, calc(var(--v) * 28))" }}>
               <span data-label>My hypothesis</span>
             </h2>
@@ -326,14 +333,14 @@ export function CaseStudy({ p, next }: { p: Project; next: Project }) {
         </div>
 
         {/* ---------------- The project itself */}
-        <section aria-label={`${p.title}, the site`} style={{ background: "var(--tint)" }}>
+        <section data-part aria-label={`${p.title}, the site`} style={{ background: "var(--tint)" }}>
           <div data-screen className="relative w-full overflow-hidden" style={{ aspectRatio: "16 / 10", maxHeight: "100svh" }}>
             <Image src={o.screen} alt={`The opening screen of ${p.title}`} fill loading="eager" sizes="100vw" className="object-cover object-top" />
           </div>
         </section>
 
         {/* ---------------- The decisions */}
-        <section data-decisions style={{ padding: phone ? "80px 16px 0" : `${v(120)} ${v(20)} 0` }}>
+        <section data-decisions data-part style={{ padding: phone ? "80px 16px 0" : `${v(120)} ${v(20)} 0` }}>
           <h2 data-rise-lines className="case-h2">
             Decisions that supported it
           </h2>
@@ -371,7 +378,7 @@ export function CaseStudy({ p, next }: { p: Project; next: Project }) {
         </section>
 
         {/* ---------------- Measuring it */}
-        <section style={{ paddingTop: phone ? 88 : v(130) }}>
+        <section data-part style={{ paddingTop: phone ? 88 : v(130) }}>
           <div className="relative overflow-x-clip" aria-hidden>
             <div data-ball className="overflow-hidden rounded-full" style={{ width: phone ? 56 : v(104), height: phone ? 56 : v(104) }}>
               <ProjectCircle slug={p.slug} className="size-full" />
@@ -406,7 +413,7 @@ export function CaseStudy({ p, next }: { p: Project; next: Project }) {
         </section>
 
         {/* ---------------- What was learned */}
-        <section className={phone ? "" : "grid grid-cols-2"} style={{ padding: phone ? "88px 16px 96px" : `${v(150)} ${v(20)} ${v(160)}` }}>
+        <section data-part className={phone ? "" : "grid grid-cols-2"} style={{ padding: phone ? "88px 16px 96px" : `${v(150)} ${v(20)} ${v(160)}` }}>
           <h2 data-rise-lines className="case-h2">
             What I learned
           </h2>
@@ -416,7 +423,7 @@ export function CaseStudy({ p, next }: { p: Project; next: Project }) {
         </section>
 
         {/* ---------------- Next project */}
-        <section data-next aria-label="Next project" className="relative" style={phone ? { padding: "0 16px 32px" } : { padding: `0 ${v(20)} ${v(64)}` }}>
+        <section data-next aria-label="Next project" className="relative" style={phone ? { padding: "0 16px calc(32px + var(--bar))" } : { padding: `0 ${v(20)} calc(${v(48)} + var(--bar))` }}>
           <div data-rule className="h-px bg-black/20" />
           <a href={`/work/${next.slug}`} onClick={goNext} data-cursor="next" className="group relative block" style={phone ? { paddingTop: 28 } : { display: "grid", gridTemplateColumns: `${v(230)} ${v(840)} 1fr`, paddingTop: v(40) }}>
             <div data-next-spin className="relative" style={{ width: phone ? 120 : v(200), height: phone ? 120 : v(200) }}>

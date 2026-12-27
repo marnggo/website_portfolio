@@ -512,7 +512,11 @@ export function Home() {
         L.seen[i] = m < 1 ? m : 0;
         el.style.setProperty("--blur", `${c.blur > 4 ? Math.round(c.blur) : Math.round(c.blur * 2) / 2}px`); // in steps; the filter's own transition smooths them
         el.style.zIndex = String(c.z);
-        el.style.opacity = c.d < 1 ? "0" : c.o.toFixed(3);
+        // Spiral: a disc on its way out fades over white, not over the line it covers; the white itself goes only at the very end.
+        const solid = L.view === "spiral" ? Math.min(1, c.o * 5) : c.o;
+        el.style.opacity = c.d < 1 ? "0" : solid.toFixed(3);
+        el.style.background = solid > c.o ? "#fff" : "";
+        (el.firstElementChild as HTMLElement).style.opacity = solid > c.o ? (c.o / solid).toFixed(3) : "";
         el.style.visibility = c.o < 0.01 ? "hidden" : ""; // faded out: not there to click either
         const lit = L.hover ?? L.sel;
         // Orbit: the front disc and the one under the pointer both show their colour; elsewhere the lit one.
@@ -1118,7 +1122,8 @@ export function Home() {
               </span>
             </a>
           </div>
-          <ul data-hide className="absolute leading-[1.55]" style={{ left: v(20), top: `min(calc(50% + ${v(560 - 450)}), calc(100% - ${N * 1.55}em - 64px))`, zIndex: 42 }} onPointerLeave={hoverOut}>
+          {/* Centred on the left edge; in Eclipse the discs cross there, so the names sit under their line. */}
+          <ul data-hide className="absolute leading-[1.55] transition-[top] duration-1000 ease-arrive motion-reduce:transition-none" style={{ left: v(20), top: view === "eclipse" ? `min(calc(50% + ${v(560 - 450)}), calc(100% - ${N * 1.55}em - 64px))` : `calc(50% - ${(N * 1.55) / 2}em)`, zIndex: 42 }} onPointerLeave={hoverOut}>
             {projects.map((pr, i) => (
               <li key={pr.slug}>
                 <a
@@ -1199,7 +1204,7 @@ export function Home() {
             style={
               phone
                 ? { left: 16, right: 16, top: 96, bottom: 120, gridTemplateColumns: "1fr 1fr", gridAutoRows: "minmax(0, 1fr)", gap: 18 }
-                : { left: `calc(50% - ${v(480)})`, width: v(1120), top: `calc(50% - ${v(320)})`, height: v(640), gridTemplateColumns: "repeat(5, 1fr)", columnGap: v(60), rowGap: v(60) }
+                : { left: `calc(50% - ${v(480)})`, width: v(1120), top: `calc(50% - ${v(260)})`, height: v(640), gridTemplateColumns: "repeat(5, 1fr)", columnGap: v(60), rowGap: v(60) }
             }
           >
             {projects.map((pr) => (
@@ -1210,7 +1215,7 @@ export function Home() {
             <Brace side="l" className="absolute left-0 top-0" />
             <Brace side="r" className="absolute left-0 top-0" />
           </div>
-          <div className="t-small absolute" style={phone ? { left: 16, bottom: 72, zIndex: 42, fontSize: 14 } : { left: v(20), top: `calc(50% + ${v(560 - 450)})`, zIndex: 42 }}>
+          <div className="t-small absolute" style={phone ? { left: 16, bottom: 72, zIndex: 42, fontSize: 14 } : { left: v(20), top: "50%", translate: "0 -50%", zIndex: 42 }}>
             <p className="mask font-bold">
               <span data-grid-text key={lit}>
                 <span className="roll-in">{projects[lit].title}</span>
@@ -1293,8 +1298,8 @@ export function Home() {
         </div>
       )}
 
-      {/* ---------------- The view switch and the small print. */}
-      <div data-hide className="t-small absolute flex" style={{ left: phone ? 16 : v(20), bottom: phone ? 22 : v(20), gap: phone ? 6 : v(4), zIndex: 44, fontSize: phone ? 14 : undefined }} role="group" aria-label="View">
+      {/* ---------------- The view switch, set to the width of the wordmark above it (along the bottom on a phone), and the small print. */}
+      <div data-hide className="absolute flex justify-between leading-[1.25]" style={phone ? { left: 16, right: 16, bottom: 22, zIndex: 44, fontSize: 14 } : { left: v(20), top: v(138), width: v(386), minWidth: "max-content", gap: "0.5em", zIndex: 44, fontSize: "max(12px, calc(var(--v) * 16))" }} role="group" aria-label="View">
         {VIEWS.map((w) => (
           <button
             key={w}
@@ -1303,7 +1308,7 @@ export function Home() {
             onClick={() => show(w)}
             data-cursor={w}
             className={`u-draw capitalize transition-colors duration-300 ${view === w ? "font-bold" : "t-grey hover:text-black"}`}
-            style={{ padding: phone ? "10px 6px 10px 0" : "4px 6px 4px 0" }}
+            style={{ padding: phone ? "10px 0" : "4px 0" }}
           >
             <span className="mask">
               <span data-rise>{w}</span>

@@ -71,6 +71,8 @@ const rise: Play = (s) => {
   water.append(copy);
   const { words } = split(s.text);
   const at = { level: -0.04 };
+  const page = s.panel.closest<HTMLElement>(".case")!;
+  s.onRevert(() => ["--foot", "--foot-ink"].forEach((name) => page.style.removeProperty(name)));
   const surface = () => {
     const steps = 28;
     const pts = Array.from({ length: steps + 1 }, (_, i) => {
@@ -78,6 +80,9 @@ const rise: Play = (s) => {
       return `${((i / steps) * 100).toFixed(2)}% ${y.toFixed(2)}%`;
     });
     water.style.clipPath = `polygon(${pts.join(",")},100% 101%,0% 101%)`;
+    // The row of parts at the foot goes under with everything else.
+    page.style.setProperty("--foot", at.level > 0.04 ? "#74603a" : "");
+    page.style.setProperty("--foot-ink", at.level > 0.04 ? "#f6f1df" : "");
   };
   surface();
   return line()
@@ -241,7 +246,7 @@ const unshuffle: Play = (s) => {
     const copy = s.text.cloneNode(true) as HTMLElement;
     copy.removeAttribute("data-bet");
     el.append(copy);
-    gsap.set(copy, { position: "absolute", left: pad - (i % cols) * w, top: -drop - Math.floor(i / cols) * h, width: s.text.offsetWidth, maxWidth: "none", margin: 0 });
+    gsap.set(copy, { opacity: 1, position: "absolute", left: pad - (i % cols) * w, top: -drop - Math.floor(i / cols) * h, width: s.text.offsetWidth, maxWidth: "none", margin: 0 });
     return el;
   });
 
