@@ -185,7 +185,8 @@ function AirTheremin() {
       <Svg src="/figma/at-notelines.svg" w={600} h={501} style={box(0, 49, 600, 501)} />
       <div ref={note} className="absolute inset-0">
         <div ref={glow} style={box(210, 100, 300)}>
-          <Svg src="/figma/at-glow.svg" w={300} style={{ width: "100%", height: "100%" }} />
+          {/* A picture, not the SVG gradient: the graphics card stops for a moment the first time it draws that. */}
+          <Svg src="/figma/at-glow.webp" w={300} style={{ width: "100%", height: "100%" }} />
         </div>
         <Svg src="/figma/at-note.svg" w={60} style={box(330, 220, 60)} />
       </div>
@@ -454,6 +455,50 @@ function Resibo() {
   );
 }
 
+/* ---------------------------------------------------------------- Delete a File */
+
+const CELL = 108; // the photo's twelve squares, four by three
+const LOST = [1, 2, 6, 7, 11, 0, 3, 4, 5, 8, 9, 10]; // the order in which the site's own drive loses them
+const FIRST = 5; // the first save takes five
+
+function DeleteAFile() {
+  const root = useRef<HTMLDivElement>(null);
+  const taken = useRef<SVGGElement>(null);
+
+  useLoop(root, (t) => {
+    // 16 s, starting with five squares overwritten: hold, lose the other seven, then get all twelve back in the same order.
+    const ph = t % 16;
+    const lost = ph < 9 ? FIRST + Math.max(0, ph - 2) / 0.7 : 12;
+    const back = ph < 9 ? 0 : (ph - 9) / 0.25;
+    const again = ph < 13.5 ? 0 : (ph - 13.5) / 0.4;
+    LOST.forEach((i, n) => {
+      (taken.current!.children[i] as SVGElement).style.opacity = String(Math.max(clamp01((lost - n) * 3) - clamp01((back - n) * 3), clamp01((again - n) * 3) * (n < FIRST ? 1 : 0)));
+    });
+  });
+
+  return (
+    <div ref={root} className="absolute inset-0 overflow-hidden rounded-full">
+      <svg viewBox="0 0 600 600" className="size-full">
+        <rect width={600} height={600} fill="#1D3FD0" />
+        <g transform="translate(84 138)">
+          <image href="/figma/delete-coast.webp" width={CELL * 4} height={CELL * 3} />
+          <g ref={taken}>
+            {LOST.map((_, i) => {
+              const [x, y] = [(i % 4) * CELL, Math.floor(i / 4) * CELL];
+              return (
+                <svg key={i} x={x} y={y} width={CELL} height={CELL} viewBox={`${x} ${y} ${CELL} ${CELL}`} style={{ opacity: LOST.indexOf(i) < FIRST ? 1 : 0 }}>
+                  <image href="/figma/delete-strawberries.webp" width={CELL * 4} height={CELL * 3} />
+                </svg>
+              );
+            })}
+          </g>
+          <path d={`M0 0H${CELL * 4}V${CELL * 3}H0ZM${CELL} 0v${CELL * 3}m${CELL} 0V0m${CELL} 0v${CELL * 3}M0 ${CELL}h${CELL * 4}M0 ${CELL * 2}h${CELL * 4}`} stroke="#FFCF24" strokeWidth={8} fill="none" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------- */
 
 const art: Record<string, () => ReactNode> = {
@@ -467,6 +512,7 @@ const art: Record<string, () => ReactNode> = {
   plum: () => <Plum />,
   "second-tide": () => <SecondTide />,
   resibo: () => <Resibo />,
+  "delete-a-file": () => <DeleteAFile />,
 };
 
 /** The project's circle art, looping slowly (Brevity stays still). Size it with the wrapper's style. */

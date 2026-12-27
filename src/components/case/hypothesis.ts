@@ -223,6 +223,56 @@ const read: Play = (s) => {
   return tl;
 };
 
+/** Delete a File: the sentence is cut into boxes and shuffled, and the boxes trade places until it reads. */
+const unshuffle: Play = (s) => {
+  const css = getComputedStyle(s.text);
+  const h = parseFloat(css.lineHeight);
+  const range = document.createRange();
+  range.selectNodeContents(s.text);
+  const pad = s.phone ? 8 : 12;
+  const cols = s.phone ? 3 : 6;
+  const rows = Math.round(s.text.offsetHeight / h); // one line of text to a row, so no box cuts a line in half
+  const w = (range.getBoundingClientRect().width + pad * 2) / cols;
+  const drop = parseFloat(css.fontSize) * 0.09; // the letters sit low in their line box
+  const spot = (i: number) => ({ x: s.text.offsetLeft - pad + (i % cols) * w, y: s.text.offsetTop + drop + Math.floor(i / cols) * h });
+
+  const boxes = Array.from({ length: cols * rows }, (_, i) => {
+    const el = add(s, s.text.parentElement!, { width: w, height: h, overflow: "hidden", background: "#1630a4", boxShadow: "inset 0 0 0 1.5px #ffcf24" });
+    const copy = s.text.cloneNode(true) as HTMLElement;
+    copy.removeAttribute("data-bet");
+    el.append(copy);
+    gsap.set(copy, { position: "absolute", left: pad - (i % cols) * w, top: -drop - Math.floor(i / cols) * h, width: s.text.offsetWidth, maxWidth: "none", margin: 0 });
+    return el;
+  });
+
+  // Boxes are paired off and each pair swaps once, so no place is left empty for long. The shuffle is the same every
+  // time: the first one found in which no two boxes that read on from each other still sit side by side.
+  let pairs: number[][] = [];
+  for (let seed = 1, reads = true; reads && seed < 500; seed++) {
+    const key = (i: number) => Math.abs(Math.sin((i + 1) * seed * 12.9898) * 43758.5453) % 1;
+    const mixed = boxes.map((_, i) => i).sort((a, b) => key(a) - key(b));
+    pairs = Array.from({ length: Math.floor(mixed.length / 2) }, (_, k) => [mixed[2 * k], mixed[2 * k + 1]]);
+    const place = boxes.map((_, i) => i);
+    pairs.forEach(([a, b]) => ([place[a], place[b]] = [b, a]));
+    reads = place.some((at, i) => place[i + 1] === at + 1);
+  }
+  boxes.forEach((el, i) => gsap.set(el, spot(i)));
+  gsap.set(s.text, { opacity: 0 }); // still read out; the boxes draw it until they are all back
+  const tl = line();
+  pairs.forEach(([a, b], k) => {
+    const at = 0.1 + (0.62 * k) / (pairs.length - 1);
+    for (const [i, from] of [[a, b], [b, a]]) {
+      tl.set(boxes[i], { zIndex: k + 1 }, at)
+        .fromTo(boxes[i], spot(from), { ...spot(i), duration: 0.16, ease: "power2.inOut" }, at)
+        .to(boxes[i], { background: "#1d3fd0", duration: 0.05 }, at + 0.13);
+    }
+  });
+  // Home: the real sentence takes over in front of the boxes, and the grid fades away behind it.
+  return tl
+    .set(s.text, { opacity: 1, zIndex: pairs.length + 1 }, 0.92)
+    .to(boxes, { autoAlpha: 0, duration: 0.08 }, 0.92);
+};
+
 export const hypothesis: Record<string, Play> = {
   brevity: cut,
   "shader-studio": distort,
@@ -234,4 +284,5 @@ export const hypothesis: Record<string, Play> = {
   plum: overlap,
   "second-tide": rise,
   resibo: read,
+  "delete-a-file": unshuffle,
 };

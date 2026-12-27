@@ -44,7 +44,7 @@ const LABELS = {
 // The inks: the halo of an eclipse and the ribbons between views, where a project's own colour is too dark or too pale.
 const HALO: Record<string, string> = { "shader-studio": "#E58A7C", splice: "#9A9A92", plum: "#F0594B", "second-tide": "#7C6840" };
 // The average grey of each disc, for the far dots of the spiral that are too small to show the art.
-const TONE: Record<string, number> = { plum: 183, brevity: 138, "shader-studio": 120, "traffic-jam": 133, "air-theremin": 84, "ai-search": 230, splice: 86, koigiri: 176, "second-tide": 175, resibo: 218 };
+const TONE: Record<string, number> = { plum: 183, brevity: 138, "shader-studio": 120, "traffic-jam": 133, "air-theremin": 84, "ai-search": 230, splice: 86, koigiri: 176, "second-tide": 175, resibo: 218, "delete-a-file": 94 };
 const DEPTH = [-1, -0.5, 0.8, 1];
 const along = (t: number[], s: number) => {
   for (let i = 1; i < 4; i++) if (s <= DEPTH[i]) return t[i - 1] + ((t[i] - t[i - 1]) * (s - DEPTH[i - 1])) / (DEPTH[i] - DEPTH[i - 1]);
@@ -140,9 +140,11 @@ export function Home() {
     loose: false, // the wheel has it: it glides, and picks a project only once it has almost stopped
     wheelAt: 0,
     dir: 1,
+    ride: false, // the first arrival: the discs run round the ring the loader has drawn, instead of whirling
     hub: 0, // the disc the others whirl round between views
     swing: Array(N).fill(0) as number[], // how far each turns on the way
     aim: Array(N).fill(0) as number[], // the bearing it was thrown at
+    seen: Array(N).fill(0) as number[], // how far each was at the last frame
     trail: projects.map(() => [] as { x: number; y: number; w: number; t: number }[]),
     shade: Array(N).fill(0) as number[], // eclipse: the shadow on each disc
     hover: null as number | null,
@@ -283,6 +285,18 @@ export function Home() {
     };
   };
 
+  /** Disc i on the first arrival: out from the front, where the loader's line closed, and along that line to its place; the picked one goes all the way round. */
+  const ride = (i: number, t: Disc, m: number): Disc => {
+    const L = live.current;
+    const g = geo();
+    const e = easeIO(m);
+    const lap = (mod(i - L.hub, N) || N) * STEP;
+    const { p, s } = orbitAt(90 + (i - L.spin[i]) * STEP - lap * (1 - e));
+    const home = smooth((m - 0.8) / 0.2);
+    const d = along(g.size, s) * unit() * lerp(0.5, 1, e) * smooth(m * 5);
+    return { cx: lerp(p.x, t.cx, home), cy: lerp(p.y, t.cy, home), d: lerp(d, t.d, home), blur: m < 0.8 ? 0 : t.blur, rot: 0, z: s < 0 ? 10 + Math.round((s + 1) * 4) : 30 + Math.round(s * 9), o: 1 };
+  };
+
   /** The ribbons of ink the discs leave between views, and the ring that opens when they are thrown. Overlaps multiply, as in print. */
   const paint = (now: number) => {
     const L = live.current;
@@ -299,9 +313,11 @@ export function Home() {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, W, H);
     g.scale(res, res);
-    g.globalCompositeOperation = "multiply";
+    // On the ring they all run in one lane, so each paints over the one ahead; anywhere else the inks mix.
+    g.globalCompositeOperation = L.ride ? "source-over" : "multiply";
+    const life = L.ride ? 700 : 460;
     L.trail.forEach((all, i) => {
-      const t = all.filter((q) => now - q.t < 460);
+      const t = all.filter((q) => now - q.t < life);
       L.trail[i] = t;
       if (t.length < 3) return;
       g.fillStyle = HALO[projects[i].slug] ?? projects[i].color;
@@ -311,7 +327,7 @@ export function Home() {
         const u = t[Math.max(0, j - 1)];
         const n = t[Math.min(t.length - 1, j + 1)];
         const l = Math.hypot(n.x - u.x, n.y - u.y) || 1;
-        const w = p.w * (1 - (now - p.t) / 460) * s;
+        const w = p.w * (1 - (now - p.t) / life) * s;
         return { x: p.x - ((n.y - u.y) / l) * w, y: p.y + ((n.x - u.x) / l) * w };
       };
       // Up one side and down the other, curving through the points so a slow frame leaves no corners.
@@ -322,7 +338,8 @@ export function Home() {
       });
       g.fill();
     });
-    const q = (L.mix[L.hub] - 0.5) / 0.5;
+    const from = L.ride ? 0.76 : 0.5; // on the ring it opens as the picked disc comes home
+    const q = (L.mix[L.hub] - from) / (1 - from);
     if (q > 0 && q < 1) {
       const c = L.cur[L.hub];
       const out = 1 - (1 - q) ** 3;
@@ -383,12 +400,13 @@ export function Home() {
     measure();
     const now0 = performance.now();
     L.cur = projects.map((_, i) => target(i, 0));
-    L.from = L.cur.map((d) => ({ ...d }));
+    if (L.mix.every((m) => m === 1)) L.from = L.cur.map((d) => ({ ...d }));
     let last = performance.now();
 
     const frame = () => {
       const tNow = performance.now();
-      const dt = Math.min(0.05, (tNow - last) / 1000);
+      const gap = tNow - last;
+      const dt = Math.min(0.05, gap / 1000);
       last = tNow;
       const now = (tNow - now0) / 1000;
       const r = reduced();
@@ -421,7 +439,7 @@ export function Home() {
 
       // Orbit: the auto turn, one project every 5.5 s while nobody is steering.
       if (turns(L.view) && !r) {
-        L.idle += dt;
+        L.idle = L.mix.some((m) => m < 1) ? 0 : L.idle + dt;
         if (L.idle > 5.5 && L.hover === null && !L.drag && L.enter[N - 1] === 1 && !document.hidden) {
           L.idle = 0;
           turnTo(Math.round(L.rot) + 1, 2.8);
@@ -469,7 +487,9 @@ export function Home() {
         const c =
           m >= 1 || !hub
             ? t
-            : fly(i, t, m, hub);
+            : L.ride
+              ? ride(i, t, m)
+              : fly(i, t, m, hub);
         const was = L.cur[i];
         L.cur[i] = c;
         L.squeeze[i] = r ? 1 : lerp(L.squeeze[i], L.pressed === i ? 0.95 : 1, 1 - Math.pow(0.0001, dt));
@@ -481,7 +501,15 @@ export function Home() {
         const way = long > 1.01 ? Math.atan2(vy, vx) : 0;
         const sc = Math.max(0.0001, sd / BASE);
         el.style.transform = `translate3d(${c.cx}px, ${c.cy}px, 0) rotate(${way}rad) scale(${sc * long}, ${sc / long}) rotate(${c.rot * deg - way}rad) translate(-50%, -50%)`;
-        if (m > 0 && m < 1 && !r) L.trail[i].push({ x: c.cx, y: c.cy, w: Math.min(sd * 0.3, (innerWidth < 768 ? 13 : 34) * unit()) * c.o, t: tNow });
+        if (m > 0 && m < 1 && !r) {
+          // After a slow frame the ring's paint is filled in along the ring, so it never cuts across.
+          const steps = L.ride ? Math.max(1, Math.ceil((m - L.seen[i]) / 0.012)) : 1;
+          for (let n = 1; n <= steps; n++) {
+            const c1 = n < steps ? ride(i, t, lerp(L.seen[i], m, n / steps)) : c;
+            L.trail[i].push({ x: c1.cx, y: c1.cy, w: Math.min(c1.d * 0.3, (innerWidth < 768 ? 13 : 34) * unit()) * c1.o, t: tNow - gap * (1 - n / steps) });
+          }
+        }
+        L.seen[i] = m < 1 ? m : 0;
         el.style.setProperty("--blur", `${c.blur > 4 ? Math.round(c.blur) : Math.round(c.blur * 2) / 2}px`); // in steps; the filter's own transition smooths them
         el.style.zIndex = String(c.z);
         el.style.opacity = c.d < 1 ? "0" : c.o.toFixed(3);
@@ -502,9 +530,10 @@ export function Home() {
 
       // What waits for the discs: the line draws itself as they are thrown out, then the focus rings and braces close in.
       const m = Math.min(1, L.mix[L.hub]);
-      const drawn = m < 1 ? `${smooth((m - 0.4) / 0.6)} 1` : "";
+      const drawn = m < 1 && !L.ride ? `${smooth((m - 0.4) / 0.6)} 1` : "";
       for (const path of [hz.current.back, hz.current.front]) if (path && path.style.strokeDasharray !== drawn) path.style.strokeDasharray = drawn;
-      if (focus.current) (focus.current.firstElementChild as HTMLElement).style.scale = m < 1 ? String(m < 0.72 ? 0 : land((m - 0.72) / 0.28)) : "";
+      const shut = L.ride ? 0.84 : 0.72;
+      if (focus.current) (focus.current.firstElementChild as HTMLElement).style.scale = m < 1 ? String(m < shut ? 0 : land((m - shut) / (1 - shut))) : "";
       if (braces.current) braces.current.style.opacity = m < 0.85 ? "0" : "1";
 
       if (L.view === "spiral" && dots.current) {
@@ -515,7 +544,7 @@ export function Home() {
           const s = deep(small, j, N, L.rot, r ? 0 : now);
           const el = dots.current.children[j] as HTMLElement;
           const g = TONE[projects[s.i].slug] ?? 150;
-          el.style.transform = `translate3d(${o.x + s.x * k}px, ${o.y + s.y * k}px, 0) scale(${(s.d * k * 1.12) / 40}) translate(-50%, -50%)`;
+          el.style.transform = `translate3d(${o.x + s.x * k}px, ${o.y + s.y * k}px, 0) scale(${(s.d * k * 1.12 * smooth((m - 0.6) / 0.4)) / 40}) translate(-50%, -50%)`;
           el.style.color = `rgb(${g} ${g} ${g})`;
         }
       }
@@ -763,6 +792,7 @@ export function Home() {
     L.mix = Array(N).fill(0);
     L.swing = Array(N).fill(0);
     L.hub = L.sel;
+    L.ride = false;
     L.view = next;
     L.hover = null;
     setHover(null);
@@ -807,15 +837,22 @@ export function Home() {
 
       /** The page's own entrance; `t` is where it starts on tl. */
       const entrance = (tl: gsap.core.Timeline, t: number, chars = true) => {
-        L.enter = Array(N).fill(0);
-        L.enter.forEach((_, i) => tl.to(L.enter, { [i]: 1, duration: 2, ease: "expo.out" }, t + 0.15 + i * 0.07));
+        L.enter = Array(N).fill(1);
+        L.ride = L.view === "orbit";
+        if (L.view !== "list") {
+          const c = innerWidth < 768 ? map(195, 122) : map(740, 450);
+          L.from = projects.map(() => ({ cx: c.x, cy: c.y, d: 0, blur: 0, rot: 0, z: 12, o: 1 }));
+          L.mix = Array(N).fill(0);
+          L.swing = Array(N).fill(0);
+          L.hub = L.sel;
+          // The picked one sets off first, then whoever has the furthest to go, so none has to overtake.
+          L.mix.forEach((_, i) => tl.to(L.mix, { [i]: 1, duration: FLIGHT_S + 0.5, ease: "none" }, t + mod(L.hub - i, N) * 0.07));
+        }
         tl.from(q("[data-rise]"), { yPercent: 110, duration: 1.1, stagger: 0.035, ease: "expo.out" }, t + 0.35)
           .from(words.lines, { yPercent: 110, duration: 1.1, stagger: 0.06, ease: "expo.out" }, t + 0.45)
-          .from(q("[data-focus]"), { scale: 0.4, duration: 1.6, ease: "expo.out" }, t + 0.9)
           .from(q("[data-focus] > *"), { autoAlpha: 0, duration: 0.9, stagger: 0.12 }, t + 0.9)
           .from(q("[data-fade]"), { autoAlpha: 0, duration: 0.8 }, t + 0.8)
           .from(q("[data-orbit-text] [data-roll]"), { yPercent: 110, duration: 1, stagger: 0.04, ease: "expo.out" }, t + 0.9);
-        if (chars) tl.from([hz.current.back, hz.current.front], { opacity: 0, duration: 1.2 }, t + 0.4);
         if (chars) tl.from(q("[data-wordmark] [data-char]"), { yPercent: 105, duration: 1.3, stagger: 0.06, ease: "expo.out" }, t);
       };
 
@@ -838,8 +875,9 @@ export function Home() {
       setIntro(true);
       html.style.overflow = "hidden";
       html.dataset.loading = "";
-      // The discs wait off the ring from the start, so none shows in place for a frame when the loader hands off.
-      L.enter = Array(N).fill(0);
+      // The discs sit in their places behind the loader, too faint to see (globals.css), so the graphics card has drawn each once
+      // before the ride. Just short of 1: the auto turn waits.
+      L.enter = Array(N).fill(0.999);
       const masks = [...root.current!.querySelectorAll<SVGCircleElement>("[data-ring-mask]")];
       const prog = hz.current.prog!;
       prog.style.strokeDasharray = "0 1";
@@ -851,7 +889,12 @@ export function Home() {
 
       const t0 = performance.now();
       let ready = false;
-      Promise.all([document.fonts?.ready, new Promise((r) => (document.readyState === "complete" ? r(0) : addEventListener("load", r, { once: true })))]).then(() => (ready = true));
+      // The discs' pictures are fetched and unpacked while the count runs, so none holds up the ride round the ring.
+      const pictures = [...root.current!.querySelectorAll<HTMLImageElement>("a.disc img")].map((img) => {
+        img.loading = "eager";
+        return img.decode().catch(() => {});
+      });
+      Promise.all([...pictures, document.fonts?.ready, new Promise((r) => (document.readyState === "complete" ? r(0) : addEventListener("load", r, { once: true })))]).then(() => (ready = true));
       let shown = 0;
       let finished = false;
       let lastT = performance.now();
@@ -900,6 +943,7 @@ export function Home() {
         small.style.visibility = "hidden";
         tl.to(big, { x: 0, y: 0, scale: 1, duration: 1.5, ease: "expo.inOut" }, 0.3);
         // The hidden parts show now, already in their "from" places; the loader stays up for its own exit.
+        discs.current.forEach((d) => d && (d.style.opacity = "0")); // until the ride's first frame, so none shows in place
         html.dataset.intro = "out";
       };
       return () => {

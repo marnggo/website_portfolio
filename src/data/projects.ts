@@ -390,6 +390,38 @@ export const projects: Project[] = [
     ],
     liveUrl: "https://marn.works/resibo/",
   },
+  {
+    slug: "delete-a-file",
+    title: "Delete a File",
+    kind: "Explainer, 3D hard disk",
+    hypothesis: "If you try to get a deleted photo back, you will see where it went.",
+    why: "Why the photo is still there",
+    name: "DELETE A FILE",
+    verb: "RECOVER",
+    color: "#1D3FD0",
+    circleInk: "#FFFFFF",
+    detailInk: "#FFFFFF",
+    number: "12",
+    numberCaption: "squares on the drive for each photo",
+    summary: "A playground that shows what happens inside a computer when you delete a photo, and what it takes to get it back.",
+    intro: "A playground where you delete photos, save new ones over them and try to get them back, while you watch the drive.",
+    titleSize: 143.24,
+    story:
+      "Deleting a photo only frees the squares it was kept in, so the whole picture stays on a hard disk until something else is saved there. You can delete one, drop a new photo onto the drive and see which squares come back.",
+    closeUps: [
+      {
+        src: "/case/delete-a-file-1.webp",
+        w: 577,
+        h: 400,
+      },
+      {
+        src: "/case/delete-a-file-2.webp",
+        w: 523,
+        h: 400,
+      },
+    ],
+    liveUrl: "https://marn.works/delete_explainer/",
+  },
 ];
 
 export const getProject = (slug: string) => projects.find((p) => p.slug === slug);

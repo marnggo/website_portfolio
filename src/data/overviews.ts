@@ -247,4 +247,27 @@ export const overviews: Record<string, Overview> = {
     },
     learned: "Showing the misreads made the accuracy easier to believe.",
   },
+  "delete-a-file": {
+    hypothesis: "If you try to get a deleted photo back yourself, you will see that deleting it only freed the space it was kept in.",
+    because: "The trash can makes a photo look gone, but a hard disk keeps every piece of it until something else is saved in the same place.",
+    screen: "/case/delete-a-file-screen.webp",
+    decisions: [
+      {
+        title: "One photo, followed all the way down",
+        text: "The folder, the file table and the squares on the drive float above the hard disk, and a yellow line ties the same photo together across them.",
+        shot: { src: "/case/delete-a-file-1.webp", w: 1600, h: 1110, alt: "Three sheets above a hard disk, with a yellow line running from coast.jpg down to its squares" },
+      },
+      {
+        title: "You do the overwriting",
+        text: "A new photo lands on some of the freed squares, so the old one comes back with holes in it, and the holes name the photo that took them.",
+        shot: { src: "/case/delete-a-file-2.webp", w: 1617, h: 1236, alt: "A recovered photo with seven of its twelve squares, and the rest marked “Overwritten by strawberries.jpg”" },
+      },
+    ],
+    measure: {
+      test: "I would ask people what happens to a deleted photo before they play and again afterwards, and compare the two answers.",
+      works: "They say it stays until something else is saved over it.",
+      rethink: "They still say the trash can destroys it.",
+    },
+    learned: "A photo with holes in it explains overwriting better than one that disappears.",
+  },
 };

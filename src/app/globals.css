@@ -523,6 +523,8 @@ html[data-intro="1"] [data-hide] { visibility: hidden; animation: show-late 0s 1
 /* Before the loader's script runs: the logo's rings and the count wait, so nothing shows and then resets. */
 html[data-intro="1"]:not([data-loading]) [data-ring-mask] { stroke-dasharray: 0 1; }
 html[data-intro="1"]:not([data-loading]) .loader [data-rise-l] { visibility: hidden; }
+/* The discs are drawn behind the loader, below one step of brightness, so their first real frames cost nothing extra. */
+html[data-intro="1"][data-loading] .disc { visibility: visible; opacity: 0.0015 !important; pointer-events: none !important; }
 @keyframes show-late { to { visibility: visible; } }
 html[data-intro] .loader { visibility: visible; }
 html:not([data-intro]) .loader { display: none; }
