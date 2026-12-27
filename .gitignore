@@ -60,3 +60,12 @@ next-env.d.ts
 # private and draft content
 /resume/
 /site-copy.md
+
+# local notes, drafts and tooling output
+/github-profile/
+/mocks/
+/graphify-out/
+/onlinejobs-gigs.md
+/project-1-todo.md
+/upskill-projects.md
+*.pdf

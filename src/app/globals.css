@@ -548,3 +548,24 @@ html:not([data-intro]) .loader { display: none; }
   .ring-cw, .ring-ccw, .ring-slow, .spin, .spin-slow, .roll-in { animation: none; }
 }
 .loader { animation: intro-off 0s 14s forwards; }
+
+/* ------------------------------------------------------------------ Case studies */
+
+.case-h2 {
+  font-weight: 700;
+  font-size: max(32px, calc(var(--v) * 56));
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+}
+.case-body {
+  font-size: max(15px, calc(var(--v) * 17));
+  line-height: 1.45;
+}
+/* While the project's colour fills the screen, the bar wears it too. The phone's open menu keeps its own black on white. */
+.case header { transition: color 0.4s; }
+.case header > [aria-hidden] { transition-property: opacity, background-color; }
+.case-tint header:not(.z-\[50\]) { color: var(--tint-ink); }
+.case-tint header:not(.z-\[50\]) .t-grey { color: inherit; opacity: 0.75; }
+.case-tint header > [aria-hidden] { background: var(--tint); }
+/* Nothing scrolls under the bar while the first screen is pinned, so it needs no ground there. */
+.case-pinned header > [aria-hidden] { opacity: 0; }

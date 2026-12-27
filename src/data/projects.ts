@@ -16,8 +16,8 @@ export type Project = {
   title: string;
   /** What kind of thing it is, for the orbit labels and the list. */
   kind: string;
-  /** The one figure the list shows. */
-  inNumbers: string;
+  /** The idea it set out to test, in the few words the list has room for; the case study says it in full (overviews.ts). */
+  hypothesis: string;
   /** The story's heading on the case study. */
   why: string;
   verb: string;
@@ -47,10 +47,43 @@ export type Project = {
 
 export const projects: Project[] = [
   {
+    slug: "plum",
+    title: "Plum",
+    kind: "Event site, two inks",
+    hypothesis: "If shared sessions sit where the inks overlap, nobody needs a legend.",
+    why: "Why everything is printed in two inks",
+    name: "PLUM",
+    verb: "OVERLAP",
+    color: "#FFDDE0",
+    circleInk: "#4B1F42",
+    detailInk: "#4B1F42",
+    number: "40",
+    numberCaption: "sessions in two overlapping tracks",
+    summary: "A site for a made-up design conference in Manila, printed in two inks that turn plum wherever they overlap.",
+    intro:
+      "Not a real event: a sample site for a fictional two-day design conference in Manila, printed in two inks that turn plum wherever they meet.",
+    titleSize: 143.24,
+    story:
+      "The conference has a craft track and a code track, so the site has a blue ink and a coral one. Plum is never picked as a colour of its own: it appears where one ink multiplies over the other, the way it would on a press, and it always marks the place where both tracks meet. The schedule is the clearest case, with two circles of sessions and the shared ones sitting in the overlap. Every photograph follows the same rule and is separated into two plates of dots, so pictures from very different cameras look as if they came off the same sheet.",
+    closeUps: [
+      {
+        src: "/figma/cu-plum-tracks.webp",
+        w: 633,
+        h: 400,
+      },
+      {
+        src: "/figma/cu-plum-badge.webp",
+        w: 247,
+        h: 400,
+      },
+    ],
+    liveUrl: "https://marn.works/plum_art/",
+  },
+  {
     slug: "brevity",
     title: "Brevity",
     kind: "Landing page, WebGL",
-    inNumbers: "176.4 KB of first-load JavaScript",
+    hypothesis: "If you watch a transcript turn into a brief, the product explains itself.",
     why: "Why the hero distils a transcript",
     name: "BREVITY",
     verb: "CUT",
@@ -86,7 +119,7 @@ export const projects: Project[] = [
     slug: "shader-studio",
     title: "Shader Studio",
     kind: "Creative tool, GLSL",
-    inNumbers: "7.3 KB is the whole shader",
+    hypothesis: "If every change shows straight away, people will push past the presets.",
     why: "Why the poster is drawn live",
     name: "SHADER STUDIO",
     verb: "DISTORT",
@@ -121,7 +154,7 @@ export const projects: Project[] = [
     slug: "traffic-jam",
     title: "Traffic Jam",
     kind: "Simulation",
-    inNumbers: "75 drivers, following four rules",
+    hypothesis: "If you cause the jam yourself, you will remember why it happens.",
     why: "Why you hold one driver still",
     name: "TRAFFIC JAM",
     verb: "BRAKE",
@@ -157,7 +190,7 @@ export const projects: Project[] = [
     slug: "air-theremin",
     title: "Air Theremin",
     kind: "Instrument, hand tracking",
-    inNumbers: "100% on-device AI, no backend",
+    hypothesis: "If the camera picture stays on your device, people will turn it on.",
     why: "Why the tracking stays on your device",
     name: "AIR THEREMIN",
     verb: "PLAY",
@@ -191,7 +224,7 @@ export const projects: Project[] = [
     slug: "ai-search",
     title: "AI Search",
     kind: "Scroll explainer",
-    inNumbers: "200 passages from 25 articles",
+    hypothesis: "If every step is visible, people can explain how the answer was found.",
     why: "Why the search is shown in layers",
     name: "AI SEARCH",
     verb: "SEARCH",
@@ -227,7 +260,7 @@ export const projects: Project[] = [
     slug: "splice",
     title: "Splice",
     kind: "Agent interface",
-    inNumbers: "23.8 s for a six-step run",
+    hypothesis: "If people can edit a running step, they will not need to start over.",
     why: "Why every step can be paused",
     name: "SPLICE",
     verb: "INTERRUPT",
@@ -262,7 +295,7 @@ export const projects: Project[] = [
     slug: "koigiri",
     title: "Koigiri",
     kind: "Landing page, scroll story",
-    inNumbers: "6 kanji, one for each chapter",
+    hypothesis: "If scrolling takes you through the inn, you will remember the place.",
     why: "Why you travel through the kanji",
     name: "KOIGIRI",
     verb: "ENTER",
@@ -290,6 +323,72 @@ export const projects: Project[] = [
       },
     ],
     liveUrl: "https://marn.works/jInn/",
+  },
+  {
+    slug: "second-tide",
+    title: "Second Tide",
+    kind: "Fundraiser, rising tide",
+    hypothesis: "If the water rises with the money, people will see what they pay for.",
+    why: "Why the money is a river",
+    name: "SECOND TIDE",
+    verb: "RISE",
+    color: "#DCE1CF",
+    circleInk: "#23281A",
+    detailInk: "#23281A",
+    number: "30",
+    numberCaption: "tides, one for each day of giving",
+    summary: "A fundraising page for a made-up river clean-up crew in Manila, where the water on the page rises with the money.",
+    intro:
+      "Not a real charity: a sample campaign for a fictional river clean-up crew in Manila, where the water rises as the money comes in.",
+    titleSize: 143.24,
+    story:
+      "A progress bar tells you how much has been raised, but it says nothing about what the money is for. Here the river is the progress bar: the boat floats at the level the campaign has reached, and a gauge beside it marks the same height in orange. Further down, the hull, engine, nets and fuel settle into layers of riverbed, each as deep as its cost. The page also avoids the usual fundraising pressure, because the clock follows a fixed closing date, you only ever give once, and the boatyard's quote is there to check. You can try the donation steps, but no money is ever taken.",
+    closeUps: [
+      {
+        src: "/figma/cu-tide-hero.webp",
+        w: 714,
+        h: 400,
+      },
+      {
+        src: "/figma/cu-tide-fuel.webp",
+        w: 273,
+        h: 400,
+      },
+    ],
+    liveUrl: "https://marn.works/upstream_charity/",
+  },
+  {
+    slug: "resibo",
+    title: "Resibo",
+    kind: "API site, invoice scan",
+    hypothesis: "If people watch one messy invoice being read, they will trust the API.",
+    why: "Why you watch one invoice being read",
+    name: "RESIBO",
+    verb: "READ",
+    color: "#35D38B",
+    circleInk: "#0B1F16",
+    detailInk: "#0B1F16",
+    number: "3",
+    numberCaption: "kinds of document, one set of fields",
+    summary: "A site for a made-up invoice API, which shows a handwritten invoice turning into data as you scroll.",
+    intro:
+      "Not a real product: a sample site for a fictional API that turns a photo or PDF of an invoice into data you can post to a ledger.",
+    titleSize: 143.24,
+    story:
+      "An API has no screen of its own to show, so the site shows the work instead. As you scroll, a line passes down a handwritten invoice, boxes each field it finds and carries it across to the matching line of data, with a confidence score beside it. A till receipt and a PDF then come back in the same shape, which is the point of the product. The mistakes are on show as well, with a grid of 1,000 squares for each field and a dark square for every misread. All of the figures are examples made for the mockup.",
+    closeUps: [
+      {
+        src: "/figma/cu-resibo-scan.webp",
+        w: 730,
+        h: 400,
+      },
+      {
+        src: "/figma/cu-resibo-price.webp",
+        w: 382,
+        h: 400,
+      },
+    ],
+    liveUrl: "https://marn.works/resibo/",
   },
 ];
 

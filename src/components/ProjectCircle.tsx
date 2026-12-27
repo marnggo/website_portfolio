@@ -342,6 +342,118 @@ function Koigiri() {
   );
 }
 
+/* ---------------------------------------------------------------- Plum */
+
+function Plum() {
+  const root = useRef<HTMLDivElement>(null);
+  const blue = useRef<SVGGElement>(null);
+  const fruit = useRef<SVGGElement>(null);
+
+  useLoop(root, (t) => {
+    const off = wave(t, 8); // 1 = the plates apart, 0 = printed in register
+    blue.current!.setAttribute("transform", `translate(${-62 * off} ${66 * off})`);
+    fruit.current!.setAttribute("transform", `translate(${20 * off} ${-18 * off}) rotate(${4 * off} 300 310)`);
+  });
+
+  return (
+    <div ref={root} className="absolute inset-0 isolate overflow-hidden rounded-full">
+      <svg viewBox="0 0 600 600" className="size-full">
+        <rect width={600} height={600} fill="#FFDDE0" />
+        <g ref={blue} transform="translate(-62 66)" style={{ mixBlendMode: "multiply" }}>
+          <image href="/figma/plum-shadow.webp" x={130} y={150} width={340} height={331} />
+        </g>
+        <g ref={fruit} transform="translate(20 -18) rotate(4 300 310)">
+          <path d="M318 172C318 138 330 112 352 94" stroke="#4B5FF2" strokeWidth={9} strokeLinecap="round" fill="none" />
+          <circle cx={354} cy={92} r={10} fill="#4B5FF2" />
+          <image href="/figma/plum-fruit.webp" x={130} y={150} width={340} height={331} />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Second Tide */
+
+const HIGH = 300; // the water's top edge at high tide
+const EBB = 95; // how far it falls
+// Swells 150 wide, one more than the circle needs, so the surface can drift by a whole swell and loop.
+const SWELL = `M-150 0${"q37.5 -14 75 0t75 0".repeat(6)}V600H-150Z`;
+
+function SecondTide() {
+  const root = useRef<HTMLDivElement>(null);
+  const boat = useRef<SVGGElement>(null);
+  const water = useRef<SVGPathElement>(null);
+  const gauge = useRef<SVGRectElement>(null);
+
+  useLoop(root, (t) => {
+    const y = HIGH + EBB * (1 - wave(t, 12));
+    water.current!.setAttribute("transform", `translate(${((t / 4) % 1) * 150} ${y})`);
+    boat.current!.setAttribute("transform", `translate(0 ${y + 3 * Math.sin((TAU * t) / 3)}) rotate(${1.2 * Math.sin((TAU * t) / 4)} 250 0)`);
+    gauge.current!.setAttribute("y", String(y));
+  });
+
+  return (
+    <div ref={root} className="absolute inset-0 overflow-hidden rounded-full">
+      <svg viewBox="0 0 600 600" className="size-full">
+        <rect width={600} height={600} fill="#DCE1CF" />
+        <g ref={boat} transform={`translate(0 ${HIGH})`}>
+          <image href="/figma/tide-boat.webp" x={28} y={-97} width={425} height={108} />
+        </g>
+        <path ref={water} d={SWELL} fill="#7A6741" transform={`translate(0 ${HIGH})`} />
+        <rect x={470} y={0} width={56} height={600} fill="#F1EEDB" />
+        <rect ref={gauge} x={470} y={HIGH} width={16} height={600} fill="#FF6417" />
+        <path d="M486 12V600" stroke="#23281A" strokeWidth={20} strokeDasharray="7 17" transform="translate(10 0)" />
+      </svg>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Resibo */
+
+// The invoice at 440 wide, and the fields the scan boxes on it, top to bottom: x, y, w, h.
+const SHEET = { x: 80, y: 96, w: 440, h: 483 };
+const FIELDS = [
+  [104, 122, 184, 54], [360, 210, 134, 25], [108, 281, 384, 25], [108, 307, 384, 25], [108, 333, 384, 25], [396, 445, 100, 28],
+];
+const PASS = 3.2; // seconds for the line to cross the sheet
+
+function Resibo() {
+  const root = useRef<HTMLDivElement>(null);
+  const line = useRef<SVGGElement>(null);
+  const boxes = useRef<SVGGElement>(null);
+
+  useLoop(root, (t) => {
+    // 8 s: everything read, the boxes clear, the line passes and finds them again, hold.
+    const ph = t % 8;
+    const scan = clamp01((ph - 2.6) / PASS);
+    const y = SHEET.y + scan * SHEET.h;
+    line.current!.setAttribute("transform", `translate(0 ${y})`);
+    line.current!.style.opacity = scan > 0 && scan < 1 ? "1" : "0";
+    [...boxes.current!.children].forEach((b, i) => {
+      const found = clamp01((y - FIELDS[i][1] - FIELDS[i][3]) / 18);
+      (b as SVGElement).style.opacity = String(ph < 2.6 ? clamp01((2.4 - ph) / 0.5) : found);
+    });
+  });
+
+  return (
+    <div ref={root} className="absolute inset-0 overflow-hidden rounded-full">
+      <svg viewBox="0 0 600 600" className="size-full">
+        <rect width={600} height={600} fill="#35D38B" />
+        <image href="/figma/resibo-sheet.webp" x={SHEET.x} y={SHEET.y} width={SHEET.w} height={SHEET.h} />
+        <g ref={boxes} fill="#35D38B" fillOpacity={0.35} stroke="#0C8F55" strokeWidth={3}>
+          {FIELDS.map(([x, y, w, h]) => (
+            <rect key={y} x={x} y={y} width={w} height={h} rx={4} />
+          ))}
+        </g>
+        <g ref={line} opacity={0} fill="#0C8F55">
+          <rect x={SHEET.x} y={-60} width={SHEET.w} height={60} fill="#35D38B" fillOpacity={0.35} />
+          <rect x={SHEET.x - 14} y={-2} width={SHEET.w + 28} height={5} />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------- */
 
 const art: Record<string, () => ReactNode> = {
@@ -352,6 +464,9 @@ const art: Record<string, () => ReactNode> = {
   "ai-search": () => <AiSearch />,
   splice: () => <Splice />,
   koigiri: () => <Koigiri />,
+  plum: () => <Plum />,
+  "second-tide": () => <SecondTide />,
+  resibo: () => <Resibo />,
 };
 
 /** The project's circle art, looping slowly (Brevity stays still). Size it with the wrapper's style. */

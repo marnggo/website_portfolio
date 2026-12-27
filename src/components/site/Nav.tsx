@@ -145,9 +145,9 @@ export function Nav({ current, giant = false }: { current: Page; giant?: boolean
             </span>
           </a>
         ))}
-        <div className="mt-auto flex gap-2">
+        <div className="mt-auto flex max-w-[272px] flex-wrap gap-2">
           {open && projects.map((p) => (
-            <TLink key={p.slug} href={`/work/${p.slug}`} label={p.title} aria-label={p.title} onClick={() => setOpen(false)} data-dot className="block aspect-square min-w-0 max-w-12 flex-1 overflow-hidden rounded-full">
+            <TLink key={p.slug} href={`/work/${p.slug}`} label={p.title} aria-label={p.title} onClick={() => setOpen(false)} data-dot className="block size-12 overflow-hidden rounded-full">
               <ProjectCircle slug={p.slug} className="size-full" />
             </TLink>
           ))}

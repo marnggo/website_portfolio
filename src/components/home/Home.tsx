@@ -4,6 +4,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { SplitText } from "gsap/SplitText";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { away, DEEP, deep, front, place, shade, shadow, smooth, track, type Orbit } from "@/components/home/orbits";
 import { ProjectCircle } from "@/components/ProjectCircle";
 import { Nav } from "@/components/site/Nav";
 import { onReveal, transition } from "@/components/site/Transition";
@@ -14,30 +15,58 @@ import { mPx, reduced, useManilaTime, v, vPx } from "@/lib/site";
 
 gsap.registerPlugin(useGSAP, SplitText);
 
-type View = "orbit" | "grid" | "list";
+type View = "orbit" | Orbit | "grid" | "list";
+const VIEWS: View[] = ["orbit", "spiral", "eclipse", "gyroscope", "grid", "list"];
+/** The views that turn, one project at the front. */
+const turns = (w: View): w is "orbit" | Orbit => w !== "grid" && w !== "list";
 type Pt = { x: number; y: number };
-type Disc = { cx: number; cy: number; d: number; blur: number; rot: number; z: number };
+type Disc = { cx: number; cy: number; d: number; blur: number; rot: number; z: number; o: number };
 
 const N = projects.length;
 const STEP = 360 / N; // degrees between neighbours on the ring
-const PHONE_ROW = `min(72px, calc((100svh - 210px) / ${N}))`; // list rows shrink so the hint clears the view switch
+const PHONE_ROW = `min(72px, calc((100svh - 210px) / ${N}))`; // list rows shrink so the last one clears the view switch
+const ROW = `min(${v(56)}, calc((50svh + ${v(200)} - 72px) / ${N}))`;
 const BASE = 400; // every disc is a 400px box moved and scaled by transform only
 const deg = Math.PI / 180;
 
 // The orbit, measured from frame 01 (1440 x 900): P(θ) = C + A cos θ + B sin θ, front at θ = 90°.
-// Size and blur follow depth (sin θ) through the frame's four sizes: back 60, far 103, near 188, front 230.
-const DESK = { C: { x: 740, y: 470 }, A: { x: 507.5, y: -184.2 }, B: { x: 51, y: 141 }, size: [60, 103, 188, 230], blur: [12, 8.3, 2, 0], logo: 238 };
+// Size and blur follow depth (sin θ) through four stops; "near" is where the front disc's neighbours sit, small enough to clear its labels.
+const DESK = { C: { x: 740, y: 470 }, A: { x: 507.5, y: -184.2 }, B: { x: 51, y: 141 }, size: [56, 84, 140, 230], blur: [12, 8.3, 2, 0], logo: 238 };
 // Phone (frame 10): a flatter ring across the full width, its centre in the orbit box.
-const PHONE = { C: { x: 195, y: 162 }, A: { x: 176, y: -10 }, B: { x: 8, y: 66 }, size: [30, 48, 84, 134], blur: [7, 5, 1.5, 0], logo: 150 };
-const DEPTH = [-1, -0.5, 0.5, 1];
+const PHONE = { C: { x: 195, y: 162 }, A: { x: 176, y: -10 }, B: { x: 8, y: 66 }, size: [26, 38, 60, 134], blur: [7, 5, 1.5, 0], logo: 150 };
+// Where the name (its right edge) and the kind of the picked project sit in each orbit, in frame px.
+const LABELS = {
+  orbit: { name: 580, kind: 1003, y: 588 },
+  spiral: { name: 349, kind: 349, y: 670 },
+  eclipse: { name: 708, kind: 732, y: 762 },
+  gyroscope: { name: 728, kind: 752, y: 856 },
+};
+// The inks: the halo of an eclipse and the ribbons between views, where a project's own colour is too dark or too pale.
+const HALO: Record<string, string> = { "shader-studio": "#E58A7C", splice: "#9A9A92", plum: "#F0594B", "second-tide": "#7C6840" };
+// The average grey of each disc, for the far dots of the spiral that are too small to show the art.
+const TONE: Record<string, number> = { plum: 183, brevity: 138, "shader-studio": 120, "traffic-jam": 133, "air-theremin": 84, "ai-search": 230, splice: 86, koigiri: 176, "second-tide": 175, resibo: 218 };
+const DEPTH = [-1, -0.5, 0.8, 1];
 const along = (t: number[], s: number) => {
   for (let i = 1; i < 4; i++) if (s <= DEPTH[i]) return t[i - 1] + ((t[i] - t[i - 1]) * (s - DEPTH[i - 1])) / (DEPTH[i] - DEPTH[i - 1]);
   return t[3];
 };
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-const easeX = gsap.parseEase("power3.inOut");
-const easeY = gsap.parseEase("expo.inOut");
+const easeIO = gsap.parseEase("power2.inOut");
+const land = gsap.parseEase("back.out(1.8)");
+const TAU = Math.PI * 2;
+
+// Between views the discs whirl round the picked one and are thrown out into the next layout. `spin` is how many turns
+// they make on the way, `pull` how far they are drawn in, `turned` when in the flight (0 to 1) the turning is over.
+const FLIGHT: Record<View, { spin: number; pull: number; turned: number }> = {
+  orbit: { spin: 1, pull: 0.7, turned: 1 },
+  spiral: { spin: -1, pull: 0.9, turned: 1 },
+  eclipse: { spin: 1, pull: 1, turned: 0.72 },
+  gyroscope: { spin: -1, pull: 0.6, turned: 1 },
+  grid: { spin: 1, pull: 1, turned: 0.75 },
+  list: { spin: 1, pull: 0.4, turned: 1 },
+};
+const FLIGHT_S = 1.7;
 
 const INTRO = "I spend my time building creative tools, landing pages, and tactile web software. Have a look around, each project opens up into its own case study.";
 const INTRO_PHONE = "Hi, I'm Marione, a design engineer and a full-stack developer. Have a look around, each project opens up into its own case study.";
@@ -105,6 +134,17 @@ export function Home() {
   const live = useRef({
     view: lastView as View,
     rot: 0, // the ring's turn, in projects: disc i sits at 90° + (i - rot) * STEP
+    want: 0, // where the turn is heading; rot follows it on a spring that never jumps in speed
+    vel: 0,
+    pace: 6, // how quickly it follows
+    loose: false, // the wheel has it: it glides, and picks a project only once it has almost stopped
+    wheelAt: 0,
+    dir: 1,
+    hub: 0, // the disc the others whirl round between views
+    swing: Array(N).fill(0) as number[], // how far each turns on the way
+    aim: Array(N).fill(0) as number[], // the bearing it was thrown at
+    trail: projects.map(() => [] as { x: number; y: number; w: number; t: number }[]),
+    shade: Array(N).fill(0) as number[], // eclipse: the shadow on each disc
     hover: null as number | null,
     sel: 0,
     enter: Array(N).fill(1) as number[], // 0..1 per disc: riding in along the ring
@@ -123,7 +163,7 @@ export function Home() {
     spin: Array(N).fill(0) as number[],
     pressed: null as number | null, // the disc under a held button
     armed: null as number | null, // the disc that was already settled at the front when the press began
-    auto: null as gsap.core.Tween | null, // the auto turn's tween; any steering kills it
+    auto: false, // the auto turn is carrying the ring; any steering takes over
     squeeze: Array(N).fill(1) as number[], // 1 at rest, dips while pressed; scales about the disc's centre
     spinV: Array(N).fill(0) as number[],
     drag: null as { i: number; x: number; y: number; x0: number; y0: number; moved: boolean; id: number; vel: number; t: number; done: boolean } | null,
@@ -133,6 +173,10 @@ export function Home() {
   const discs = useRef<(HTMLAnchorElement | null)[]>([]);
   const hz = useRef<{ back: SVGPathElement | null; front: SVGPathElement | null; prog: SVGPathElement | null; svg: SVGSVGElement | null }>({ back: null, front: null, prog: null, svg: null });
   const focus = useRef<HTMLDivElement>(null);
+  const dot = useRef<HTMLDivElement>(null);
+  const shades = useRef<SVGSVGElement>(null);
+  const ink = useRef<HTMLCanvasElement>(null);
+  const dots = useRef<HTMLDivElement>(null);
   const braces = useRef<HTMLDivElement>(null);
   const logo = useRef<HTMLDivElement>(null);
   const braceAt = useRef<{ x: number; y: number; h: number } | null>(null);
@@ -172,7 +216,7 @@ export function Home() {
     const k = unit();
     if (L.view === "grid" && L.cells[i]) {
       const r = L.cells[i];
-      return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, d: Math.min(r.width, r.height), blur: 0, rot: 0, z: 30 };
+      return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, d: Math.min(r.width, r.height), blur: 0, rot: 0, z: 30, o: 1 };
     }
     if (L.view === "list") {
       const d = (innerWidth < 768 ? 176 : 215) * k * L.vis[i];
@@ -180,9 +224,14 @@ export function Home() {
       const m = innerWidth < 768 || !L.toList ? null : L.listMark;
       const home = m ? { x: m.right, y: m.bottom - 4 } : L.follow;
       const v = L.vis[i];
-      return { cx: lerp(home.x, L.follow.x, v), cy: lerp(home.y, L.follow.y, v), d, blur: 0, rot: (1 - L.vis[i]) * -90, z: 30 + Math.round(L.vis[i] * 10) };
+      return { cx: lerp(home.x, L.follow.x, v), cy: lerp(home.y, L.follow.y, v), d, blur: 0, rot: (1 - L.vis[i]) * -90, z: 30 + Math.round(L.vis[i] * 10), o: 1 };
     }
     const e = L.enter[i];
+    if (L.view !== "orbit" && turns(L.view)) {
+      const s = place(L.view, innerWidth < 768, i, N, L.rot, reduced() ? 0 : now);
+      const c = map(s.x, s.y);
+      return { cx: c.x, cy: c.y, d: s.d * k * Math.min(1, e * 1.5), blur: (s.blur * BASE) / s.d, rot: 0, z: s.z, o: s.o };
+    }
     const a = 90 + (i - L.spin[i]) * STEP - (1 - e) * 300;
     const { p, s } = orbitAt(a);
     const g = geo();
@@ -191,14 +240,116 @@ export function Home() {
     const bob = Math.sin(now * 1.3 + i * 1.9) * 5 * k * free;
     const sway = Math.cos(now * 0.9 + i * 2.7) * 3 * k * free;
     const d = along(g.size, s) * k * Math.min(1, e * 2.5) * (1 + 0.025 * free * Math.sin(now * 1.7 + i));
-    return { cx: p.x + sway, cy: p.y + bob, d, blur: along(g.blur, s), rot: 0, z: s < 0 ? 10 + Math.round((s + 1) * 4) : 30 + Math.round(s * 9) };
+    return { cx: p.x + sway, cy: p.y + bob, d, blur: along(g.blur, s), rot: 0, z: s < 0 ? 10 + Math.round((s + 1) * 4) : 30 + Math.round(s * 9), o: 1 };
+  };
+
+  /** Disc i on its way between two views: round the picked disc, drawn in, then thrown out to where it belongs. */
+  const fly = (i: number, t: Disc, m: number, { from: a, to: b, k: e }: { from: Disc; to: Disc; k: number }): Disc => {
+    const L = live.current;
+    const f = L.from[i];
+    const s = FLIGHT[L.view];
+    const k = unit();
+    const go = easeIO(m);
+    const mid = Math.sin(Math.PI * m) ** 2; // 0 at both ends, 1 half way
+    const base = { rot: lerp(f.rot, t.rot, go), blur: m < 0.8 ? 0 : t.blur, // one change, not one a frame: a filter is the dearest thing to redraw
+      o: Math.max(lerp(f.o, t.o, go), Math.min(1, mid * 1.6)) };
+    if (i === L.hub) return { ...base, cx: lerp(f.cx, t.cx, go), cy: lerp(f.cy, t.cy, go), d: lerp(f.d, t.d, go), z: 30 };
+    const x0 = f.cx - a.cx;
+    const y0 = f.cy - a.cy;
+    const x1 = t.cx - b.cx;
+    const y1 = t.cy - b.cy;
+    const r0 = Math.hypot(x0, y0);
+    const r1 = Math.hypot(x1, y1);
+    // Leaving the list they all start from one point, so each takes a bearing of its own.
+    const a0 = r0 > 2 ? Math.atan2(y0, x0) : (i / N) * TAU;
+    const a1 = r1 > 2 ? Math.atan2(y1, x1) : a0;
+    if (m > 0 && !L.swing[i]) {
+      L.aim[i] = a1;
+      L.swing[i] = mod(a1 - a0, TAU) + (s.spin < 0 ? -TAU : r1 > 2 ? 0 : TAU * s.spin);
+      if (Math.abs(L.swing[i]) < Math.PI) L.swing[i] += Math.sign(s.spin) * TAU; // never less than half a turn
+    }
+    const drift = mod(a1 - L.aim[i] + Math.PI, TAU) - Math.PI; // the place it is going to keeps moving a little
+    const turned = easeIO(Math.min(1, m / s.turned));
+    const at = a0 + (L.swing[i] + drift) * turned;
+    const near = (innerWidth < 768 ? 78 : 170) + (i % 4) * (innerWidth < 768 ? 14 : 44);
+    const far = lerp(lerp(r0, r1, go), near * k, mid * s.pull);
+    const depth = Math.sin(at) * mid;
+    return {
+      ...base,
+      cx: lerp(a.cx, b.cx, e) + Math.cos(at) * far,
+      cy: lerp(a.cy, b.cy, e) + Math.sin(at) * far * (1 - 0.4 * mid), // the whirl lies tilted, so half of it passes behind
+      d: lerp(lerp(f.d, t.d, go), (innerWidth < 768 ? 46 : 104) * k, mid * 0.85) * (1 + 0.3 * depth),
+      z: mid < 0.15 ? (m > 0.5 ? t.z : f.z) : depth > 0 ? 37 : 12,
+    };
+  };
+
+  /** The ribbons of ink the discs leave between views, and the ring that opens when they are thrown. Overlaps multiply, as in print. */
+  const paint = (now: number) => {
+    const L = live.current;
+    const cv = ink.current;
+    const g = cv?.getContext("2d");
+    if (!cv || !g || !L.trail.some((t) => t.length)) return;
+    const res = 1; // shortcut: ribbons are drawn at 1x, soft on dense screens; raise it if that ever shows
+    const W = Math.round(cv.clientWidth * res);
+    const H = Math.round(cv.clientHeight * res);
+    if (cv.width !== W || cv.height !== H) {
+      cv.width = W;
+      cv.height = H;
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, W, H);
+    g.scale(res, res);
+    g.globalCompositeOperation = "multiply";
+    L.trail.forEach((all, i) => {
+      const t = all.filter((q) => now - q.t < 460);
+      L.trail[i] = t;
+      if (t.length < 3) return;
+      g.fillStyle = HALO[projects[i].slug] ?? projects[i].color;
+      g.beginPath();
+      const edge = (j: number, s: number) => {
+        const p = t[j];
+        const u = t[Math.max(0, j - 1)];
+        const n = t[Math.min(t.length - 1, j + 1)];
+        const l = Math.hypot(n.x - u.x, n.y - u.y) || 1;
+        const w = p.w * (1 - (now - p.t) / 460) * s;
+        return { x: p.x - ((n.y - u.y) / l) * w, y: p.y + ((n.x - u.x) / l) * w };
+      };
+      // Up one side and down the other, curving through the points so a slow frame leaves no corners.
+      const line = [...t.map((_, j) => edge(j, 1)), ...t.map((_, j) => edge(t.length - 1 - j, -1))];
+      line.forEach((p, j) => {
+        const n = line[j + 1] ?? p;
+        g.quadraticCurveTo(p.x, p.y, (p.x + n.x) / 2, (p.y + n.y) / 2);
+      });
+      g.fill();
+    });
+    const q = (L.mix[L.hub] - 0.5) / 0.5;
+    if (q > 0 && q < 1) {
+      const c = L.cur[L.hub];
+      const out = 1 - (1 - q) ** 3;
+      g.strokeStyle = HALO[projects[L.hub].slug] ?? projects[L.hub].color;
+      const small = innerWidth < 768;
+      g.lineWidth = (small ? 16 : 46) * unit() * (1 - q) ** 1.5;
+      g.beginPath();
+      g.arc(c.cx, c.cy, c.d / 2 + out * (small ? 300 : 620) * unit(), 0, TAU);
+      g.stroke();
+    }
   };
 
   /** The ring's paths in viewport px: the full ellipse, its front half (drawn over the logo) and the loader's progress. */
-  const drawRing = () => {
-    const { back, front, prog, svg } = hz.current;
-    if (!back || !front || !prog || !svg) return;
+  const drawRing = (now = 0) => {
+    const { back, front: near, prog, svg } = hz.current;
+    if (!back || !near || !prog || !svg) return;
     svg.setAttribute("viewBox", `0 0 ${svg.clientWidth} ${svg.clientHeight}`);
+    const { view, rot: turned } = live.current;
+    if (view !== "orbit" && turns(view)) {
+      const o = map(0, 0);
+      const k = unit();
+      const line = (pts: Pt[]) => pts.map((p, j) => `${j ? "L" : "M"}${(o.x + p.x * k).toFixed(1)} ${(o.y + p.y * k).toFixed(1)}`).join("");
+      const t = track(view, innerWidth < 768, turned, now);
+      back.setAttribute("d", line(t.back));
+      near.setAttribute("d", line(t.front));
+      return;
+    }
     const pts = (a0: number, a1: number) => {
       let d = "";
       for (let k = 0; k <= 160; k++) {
@@ -208,7 +359,7 @@ export function Home() {
       return d;
     };
     back.setAttribute("d", pts(0, 360) + "Z");
-    front.setAttribute("d", pts(0, 180));
+    near.setAttribute("d", pts(0, 180));
     prog.setAttribute("d", pts(90, 450));
   };
 
@@ -248,7 +399,7 @@ export function Home() {
         let goal: Pt;
         if (innerWidth < 768) {
           const row = L.rows[L.sel];
-          goal = row ? { x: row.left + 274 * k, y: row.top + row.height / 2 } : L.follow;
+          goal = row ? { x: row.left + 274 * k, y: Math.max(row.top + row.height / 2, L.rows[0].top + 88 * k) } : L.follow;
         } else if (L.pointer) {
           const off = (215 / 2 + 22) * k; // the disc's radius plus a small gap, so it never sits under the pointer
           const W = root.current?.clientWidth ?? innerWidth;
@@ -269,16 +420,32 @@ export function Home() {
       }
 
       // Orbit: the auto turn, one project every 5.5 s while nobody is steering.
-      if (L.view === "orbit" && !r) {
+      if (turns(L.view) && !r) {
         L.idle += dt;
         if (L.idle > 5.5 && L.hover === null && !L.drag && L.enter[N - 1] === 1 && !document.hidden) {
           L.idle = 0;
-          turnTo(Math.round(L.rot) + 1);
-          L.auto = turn.current;
+          turnTo(Math.round(L.rot) + 1, 2.8);
+          L.auto = true;
         }
       }
 
-      // Springs: underdamped and each a touch different, so the ring settles with a jiggle, not on rails.
+      // The turn: one critically damped spring, so speed only ever changes gradually, through scrolling and settling alike.
+      if (L.drag?.moved && !L.drag.done) {
+        L.want = L.rot;
+        L.vel = 0;
+      } else if (!r) {
+        if (L.loose && tNow - L.wheelAt > 140 && Math.abs(L.vel) < 0.3) {
+          L.loose = false;
+          L.want = Math.round(L.want + 0.2 * L.dir); // past a third of the way it carries on, short of it it falls back
+          L.pace = 3.4;
+        }
+        for (let n = 0, h = dt / 4; n < 4; n++) {
+          L.vel += (L.pace * L.pace * (L.want - L.rot) - 2 * L.pace * L.vel) * h;
+          L.rot += L.vel * h;
+        }
+      }
+
+      // Springs, each a touch different, so a turn ripples through the ring.
       for (let i = 0; i < N; i++) {
         if (r) {
           L.spin[i] = L.rot;
@@ -286,39 +453,71 @@ export function Home() {
           continue;
         }
         const kS = 170 + ((i * 37) % 70);
-        const c = 2 * Math.sqrt(kS) * 0.42;
+        const c = 2 * Math.sqrt(kS) * 0.85;
         for (let n = 0, h = dt / 3; n < 3; n++) {
           L.spinV[i] += ((L.rot - L.spin[i]) * kS - L.spinV[i] * c) * h;
           L.spin[i] += L.spinV[i] * h;
         }
       }
 
+      const hub = L.mix.some((m) => m < 1) ? { from: L.from[L.hub], to: target(L.hub, now), k: easeIO(Math.min(1, L.mix[L.hub])) } : null;
       for (let i = 0; i < N; i++) {
         const el = discs.current[i];
         if (!el) continue;
         const t = target(i, now);
         const m = L.mix[i];
         const c =
-          m >= 1
+          m >= 1 || !hub
             ? t
-            : {
-                cx: lerp(L.from[i].cx, t.cx, easeX(m)),
-                cy: lerp(L.from[i].cy, t.cy, easeY(m)),
-                d: lerp(L.from[i].d, t.d, easeY(m)),
-                blur: lerp(L.from[i].blur, t.blur, m),
-                rot: lerp(L.from[i].rot, t.rot, m),
-                z: m > 0.5 ? t.z : L.from[i].z,
-              };
+            : fly(i, t, m, hub);
+        const was = L.cur[i];
         L.cur[i] = c;
         L.squeeze[i] = r ? 1 : lerp(L.squeeze[i], L.pressed === i ? 0.95 : 1, 1 - Math.pow(0.0001, dt));
         const sd = c.d * L.squeeze[i];
-        el.style.transform = `translate3d(${c.cx - sd / 2}px, ${c.cy - sd / 2}px, 0) scale(${Math.max(0.0001, sd / BASE)}) rotate(${c.rot}deg)`;
-        el.style.setProperty("--blur", `${c.blur.toFixed(1)}px`);
+        // In flight a disc stretches along its way, like a drop.
+        const vx = c.cx - was.cx;
+        const vy = c.cy - was.cy;
+        const long = m < 1 ? 1 + Math.min(0.32, (Math.hypot(vx, vy) / Math.max(dt, 0.004) / unit()) * 0.00012) : 1;
+        const way = long > 1.01 ? Math.atan2(vy, vx) : 0;
+        const sc = Math.max(0.0001, sd / BASE);
+        el.style.transform = `translate3d(${c.cx}px, ${c.cy}px, 0) rotate(${way}rad) scale(${sc * long}, ${sc / long}) rotate(${c.rot * deg - way}rad) translate(-50%, -50%)`;
+        if (m > 0 && m < 1 && !r) L.trail[i].push({ x: c.cx, y: c.cy, w: Math.min(sd * 0.3, (innerWidth < 768 ? 13 : 34) * unit()) * c.o, t: tNow });
+        el.style.setProperty("--blur", `${c.blur > 4 ? Math.round(c.blur) : Math.round(c.blur * 2) / 2}px`); // in steps; the filter's own transition smooths them
         el.style.zIndex = String(c.z);
-        el.style.opacity = c.d < 1 ? "0" : "1";
+        el.style.opacity = c.d < 1 ? "0" : c.o.toFixed(3);
+        el.style.visibility = c.o < 0.01 ? "hidden" : ""; // faded out: not there to click either
         const lit = L.hover ?? L.sel;
         // Orbit: the front disc and the one under the pointer both show their colour; elsewhere the lit one.
-        el.dataset.grey = L.view === "list" || i === lit || (L.view === "orbit" && (i === L.sel || i === L.hover)) ? "0" : "1";
+        el.dataset.grey = L.view === "list" || (m > 0 && m < 0.86) || i === lit || (turns(L.view) && (i === L.sel || i === L.hover)) || (L.view === "eclipse" && Math.abs(away(i, L.rot, N)) < 0.8) ? "0" : "1";
+        // Eclipse: the shadow grows as a disc lands on the line, rides on it, and slips off when it leaves for another view.
+        const path = shades.current?.children[i];
+        if (path) {
+          L.shade[i] = L.view === "eclipse" ? shadow(i, N, L.rot, r ? 0 : now) * smooth((m - 0.72) / 0.28) : lerp(L.shade[i], 0, r ? 1 : 1 - Math.pow(0.001, dt));
+          path.setAttribute("d", Math.abs(L.shade[i]) > 0.003 ? shade(c.cx, c.cy, sd / 2 + 0.7, L.shade[i]) : "");
+          path.setAttribute("opacity", c.o.toFixed(3));
+        }
+      }
+
+      paint(tNow);
+
+      // What waits for the discs: the line draws itself as they are thrown out, then the focus rings and braces close in.
+      const m = Math.min(1, L.mix[L.hub]);
+      const drawn = m < 1 ? `${smooth((m - 0.4) / 0.6)} 1` : "";
+      for (const path of [hz.current.back, hz.current.front]) if (path && path.style.strokeDasharray !== drawn) path.style.strokeDasharray = drawn;
+      if (focus.current) (focus.current.firstElementChild as HTMLElement).style.scale = m < 1 ? String(m < 0.72 ? 0 : land((m - 0.72) / 0.28)) : "";
+      if (braces.current) braces.current.style.opacity = m < 0.85 ? "0" : "1";
+
+      if (L.view === "spiral" && dots.current) {
+        const small = innerWidth < 768;
+        const o = map(0, 0);
+        const k = unit();
+        for (let j = 0; j < DEEP; j++) {
+          const s = deep(small, j, N, L.rot, r ? 0 : now);
+          const el = dots.current.children[j] as HTMLElement;
+          const g = TONE[projects[s.i].slug] ?? 150;
+          el.style.transform = `translate3d(${o.x + s.x * k}px, ${o.y + s.y * k}px, 0) scale(${(s.d * k * 1.12) / 40}) translate(-50%, -50%)`;
+          el.style.color = `rgb(${g} ${g} ${g})`;
+        }
       }
 
       if (logo.current) {
@@ -327,8 +526,31 @@ export function Home() {
       }
       // The orbit's front spot: its focus rings.
       if (focus.current) {
-        const f = orbitAt(90).p;
+        const other = L.view !== "orbit" && turns(L.view) ? front(L.view, innerWidth < 768) : null;
+        const f = other ? map(other.x, other.y) : orbitAt(90).p;
         focus.current.style.transform = `translate3d(${f.x}px, ${f.y}px, 0)`;
+        // In the other orbits the dot goes round once per project, and the rings let go of a disc that is leaving.
+        const p = L.rot;
+        const between = Math.abs(p - Math.round(p));
+        const total = L.view === "eclipse" ? 1 - smooth((0.5 - between) / 0.24) : 0;
+        const next = projects[mod(Math.ceil(p), N)];
+        const glow = HALO[next.slug] ?? next.color;
+        (focus.current.firstElementChild as HTMLElement).style.opacity = other && L.view !== "eclipse" ? String(1 - smooth(between / 0.3)) : "";
+        if (dot.current) {
+          dot.current.style.rotate = `${mod(p, 1) * 360}deg`;
+          (dot.current.firstElementChild as HTMLElement).style.background = gsap.utils.interpolate("#000000", glow, total);
+        }
+        const halo = shades.current?.lastElementChild;
+        if (halo) {
+          halo.setAttribute("opacity", total.toFixed(3));
+          if (other && total > 0) {
+            halo.setAttribute("cx", String(f.x));
+            halo.setAttribute("cy", String(f.y));
+            halo.setAttribute("r", String((other.d / 2 + 2) * unit()));
+            halo.setAttribute("stroke", glow);
+          }
+        }
+        if (L.view === "gyroscope") drawRing(r ? 0 : now);
       }
       // Grid: the braces close around the hovered disc.
       if (braces.current && L.view === "grid") {
@@ -348,7 +570,7 @@ export function Home() {
       }
 
       const s = mod(Math.round(L.rot), N);
-      if (L.view === "orbit" && s !== L.sel) {
+      if (turns(L.view) && s !== L.sel) {
         L.sel = s;
         setSel(s);
       }
@@ -373,18 +595,18 @@ export function Home() {
 
   /* ------------------------------------------------------------ steering */
 
-  const turn = useRef<gsap.core.Tween | null>(null);
-  function turnTo(goal: number) {
+  function turnTo(goal: number, pace = 4.6 / (1 + 0.1 * Math.abs(goal - live.current.rot))) {
     const L = live.current;
-    turn.current?.kill();
-    if (reduced()) return void (L.rot = goal);
-    turn.current = gsap.to(L, { rot: goal, duration: 0.7, ease: "power3.out" });
+    L.want = goal;
+    L.pace = pace;
+    L.loose = L.auto = false;
+    if (reduced()) L.rot = goal;
   }
   /** Bring project i to the front by the short way round. */
   const pick = (i: number) => {
     const L = live.current;
     L.idle = 0;
-    if (L.view !== "orbit") {
+    if (!turns(L.view)) {
       L.sel = i;
       setSel(i);
       return;
@@ -395,19 +617,22 @@ export function Home() {
     turnTo(base + diff);
   };
 
-  // Wheel and trackpad turn the ring (the home page does not scroll), settling on the nearest project.
+  // Wheel and trackpad push the ring (the home page does not scroll); the frame loop glides it and settles it at the very end.
   useEffect(() => {
     const el = root.current!;
-    let settle: ReturnType<typeof setTimeout>;
     const wheel = (e: WheelEvent) => {
       const L = live.current;
-      if (L.view !== "orbit" || reduced()) return;
+      if (!turns(L.view) || reduced()) return;
       e.preventDefault();
-      turn.current?.kill();
+      const push = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * 0.0032;
+      if (!push) return;
       L.idle = 0;
-      L.rot += (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * 0.004;
-      clearTimeout(settle);
-      settle = setTimeout(() => turnTo(Math.round(L.rot)), 140);
+      L.want += push;
+      L.dir = Math.sign(push);
+      L.wheelAt = performance.now();
+      L.pace = 5;
+      L.loose = true;
+      L.auto = false;
     };
     el.addEventListener("wheel", wheel, { passive: false });
     // A press released outside the stage still lets its disc go.
@@ -416,7 +641,6 @@ export function Home() {
     return () => {
       removeEventListener("pointerup", release);
       el.removeEventListener("wheel", wheel);
-      clearTimeout(settle);
     };
   }, []);
 
@@ -426,18 +650,18 @@ export function Home() {
     const hit = (e.target as Element).closest("a.disc");
     const i = discs.current.indexOf(hit as HTMLAnchorElement);
     if (e.button === 0 && i >= 0) L.pressed = i;
-    if (L.view === "orbit") {
+    if (turns(L.view)) {
       L.idle = 0;
       // The front disc opens, even while the ring settles from the visitor's own drag or scroll; one the auto turn is carrying there is still just being picked.
-      L.armed = i >= 0 && i === L.sel && !L.auto?.isActive() ? i : null;
+      L.armed = i >= 0 && i === L.sel && !(L.auto && Math.abs(L.want - L.rot) > 0.02) ? i : null;
     }
-    if (L.view !== "orbit" || e.button !== 0 || i < 0) return;
+    if (!turns(L.view) || e.button !== 0 || i < 0) return;
     L.drag = { i, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, id: e.pointerId, vel: 0, t: e.timeStamp, done: false };
   };
   const move = (e: PointerEvent) => {
     const L = live.current;
     if (e.pointerType === "mouse") L.pointer = { x: e.clientX, y: e.clientY };
-    if (L.view === "orbit") L.idle = 0; // the ring holds still while someone is using the page
+    if (turns(L.view)) L.idle = 0; // the ring holds still while someone is using the page
     const D = L.drag;
     if (!D || D.done) return;
     // The release went missing (let go outside the page, a lost capture): end the press instead of dragging on hover.
@@ -448,25 +672,37 @@ export function Home() {
       // Captured only once it is a drag, so a plain click still lands on the disc.
       root.current?.setPointerCapture(D.id);
       root.current?.setAttribute("data-dragging", "");
-      turn.current?.kill();
+      L.loose = L.auto = false;
       L.idle = 0;
     }
     if (!D.moved) return;
     // The hand's travel along the ring's tangent at the held disc, in stage units, becomes the turn.
     const g = geo();
     const k = unit();
+    const small = innerWidth < 768;
     const dx = (e.clientX - D.x) / k;
     const dy = (e.clientY - D.y) / k;
     D.x = e.clientX;
     D.y = e.clientY;
-    const th = (90 + (D.i - L.rot) * STEP) * deg;
-    const tx = -g.A.x * Math.sin(th) + g.B.x * Math.cos(th);
-    const ty = -g.A.y * Math.sin(th) + g.B.y * Math.cos(th);
-    const len = Math.hypot(tx, ty);
-    // Where the ring runs steep and short (its ends) a floor on the length keeps the turn from racing.
-    const dTheta = (dx * tx + dy * ty) / (len * Math.max(len, innerWidth < 768 ? 120 : 380));
     const prev = L.rot;
-    L.rot -= dTheta / deg / STEP;
+    if (L.view !== "orbit" && turns(L.view)) {
+      // The way the held disc would go by itself; the one resting in the middle has no way of its own, so it goes left.
+      const a = place(L.view, small, D.i, N, L.rot - 0.05, 0);
+      const b = place(L.view, small, D.i, N, L.rot + 0.05, 0);
+      let t = { x: (b.x - a.x) * 10, y: (b.y - a.y) * 10 };
+      const far = Math.hypot(t.x, t.y);
+      if (far < 30 || far > 1500) t = { x: small ? -140 : -330, y: 0 };
+      const l = Math.hypot(t.x, t.y);
+      L.rot += (dx * t.x + dy * t.y) / (l * gsap.utils.clamp(small ? 90 : 220, small ? 160 : 380, l)); // never so far that a pull across a disc falls short
+    } else {
+      const th = (90 + (D.i - L.rot) * STEP) * deg;
+      const tx = -g.A.x * Math.sin(th) + g.B.x * Math.cos(th);
+      const ty = -g.A.y * Math.sin(th) + g.B.y * Math.cos(th);
+      const len = Math.hypot(tx, ty);
+      // Where the ring runs steep and short (its ends) a floor on the length keeps the turn from racing.
+      const dTheta = (dx * tx + dy * ty) / (len * Math.max(len, small ? 120 : 380));
+      L.rot -= dTheta / deg / STEP;
+    }
     const dt = Math.max(1, e.timeStamp - D.t) / 1000;
     D.vel = lerp(D.vel, (L.rot - prev) / dt, 0.4);
     D.t = e.timeStamp;
@@ -480,11 +716,10 @@ export function Home() {
     root.current?.removeAttribute("data-dragging");
     if (D.moved) {
       // Release: hand the held disc back to its spring with the hand's speed, and snap to the nearest project.
-      L.spinV[D.i] = D.vel;
-      const goal = Math.round(L.rot); // the project nearest the front, never one past it
-      turn.current?.kill();
-      if (reduced()) L.rot = goal;
-      else turn.current = gsap.to(L, { rot: goal, duration: 0.35, ease: "power2.out" });
+      const flick = performance.now() - D.t < 90 ? gsap.utils.clamp(-4, 4, D.vel) : 0; // held still before letting go: no throw
+      L.spinV[D.i] = L.vel = flick;
+      // The project nearest the front, never one past it; in the other orbits a short flick is enough.
+      turnTo(Math.round(L.rot + (L.view === "orbit" ? 0 : gsap.utils.clamp(-0.45, 0.45, flick * 0.12))));
     }
     setTimeout(() => (L.drag = null), 0); // the click after a drag still sees it
     L.idle = 0;
@@ -504,7 +739,7 @@ export function Home() {
     if (L.drag?.moved) return e.preventDefault();
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     // A mouse click opens only the disc that was resting at the front when pressed (keyboard clicks have detail 0).
-    if (L.view === "orbit" && (i !== L.sel || (e.detail > 0 && L.armed !== i))) {
+    if (turns(L.view) && (i !== L.sel || (e.detail > 0 && L.armed !== i))) {
       e.preventDefault();
       pick(i);
       return;
@@ -526,6 +761,8 @@ export function Home() {
     live.current.toList = next === "list";
     L.from = L.cur.map((d) => ({ ...d }));
     L.mix = Array(N).fill(0);
+    L.swing = Array(N).fill(0);
+    L.hub = L.sel;
     L.view = next;
     L.hover = null;
     setHover(null);
@@ -534,13 +771,15 @@ export function Home() {
       const c = L.cur[L.sel];
       L.follow = { x: c.cx, y: c.cy };
     }
-    if (next === "orbit") {
+    if (turns(next)) {
       // Land with the picked project at the front.
-      turn.current?.kill();
       const base = Math.round(L.rot);
       let diff = mod(L.sel - mod(base, N), N);
       if (diff > N / 2) diff -= N;
-      L.rot = base + diff;
+      L.rot = L.want = base + diff;
+      L.vel = 0;
+      L.idle = 0;
+      L.loose = L.auto = false;
       L.spin = L.spin.map(() => L.rot);
       L.spinV = L.spinV.map(() => 0);
     }
@@ -550,7 +789,7 @@ export function Home() {
       const r = reduced();
       L.mix.forEach((_, i) => {
         if (r) L.mix[i] = 1;
-        else gsap.to(L.mix, { [i]: 1, duration: 1.3, delay: i * 0.06, ease: "none", overwrite: false });
+        else gsap.to(L.mix, { [i]: 1, duration: FLIGHT_S, delay: Math.abs(away(i, L.hub, N)) * 0.035, ease: "none", overwrite: false });
       });
     });
   };
@@ -576,6 +815,7 @@ export function Home() {
           .from(q("[data-focus] > *"), { autoAlpha: 0, duration: 0.9, stagger: 0.12 }, t + 0.9)
           .from(q("[data-fade]"), { autoAlpha: 0, duration: 0.8 }, t + 0.8)
           .from(q("[data-orbit-text] [data-roll]"), { yPercent: 110, duration: 1, stagger: 0.04, ease: "expo.out" }, t + 0.9);
+        if (chars) tl.from([hz.current.back, hz.current.front], { opacity: 0, duration: 1.2 }, t + 0.4);
         if (chars) tl.from(q("[data-wordmark] [data-char]"), { yPercent: 105, duration: 1.3, stagger: 0.06, ease: "expo.out" }, t);
       };
 
@@ -687,9 +927,9 @@ export function Home() {
         gsap.from(q("[data-list] [data-cell-text]"), { yPercent: 110, duration: 1, stagger: 0.025, ease: "expo.out", delay: 0.2 });
       }
       if (view === "grid") gsap.from(q("[data-grid-text]"), { yPercent: 110, duration: 1, stagger: 0.06, ease: "expo.out", delay: 0.4 });
-      if (view === "orbit") {
-        gsap.fromTo(hz.current.svg, { opacity: 0 }, { opacity: 1, duration: 1.2, delay: 0.4 });
-        gsap.from(q("[data-orbit-text] [data-roll]"), { yPercent: 110, duration: 1, stagger: 0.04, ease: "expo.out", delay: 0.5 });
+      if (turns(view)) {
+        // fromTo: a second switch while they rise must not take the half-way place for the end.
+        gsap.fromTo(q("[data-orbit-text] [data-roll]"), { yPercent: 110 }, { yPercent: 0, duration: 1, stagger: 0.04, ease: "expo.out", delay: 0.5, overwrite: true });
       }
     },
     { scope: root, dependencies: [view], revertOnUpdate: false },
@@ -711,7 +951,14 @@ export function Home() {
     setHover(null);
   };
 
-  const views: View[] = ["orbit", "grid", "list"];
+  const ring = turns(view);
+  const label = LABELS[ring ? view : "orbit"];
+  /** The picked disc's size, which the focus rings close around. */
+  const size = ring && view !== "orbit" ? front(view, phone).d : phone ? 134 : 230;
+  const round = (gap: number): CSSProperties => {
+    const w = phone ? `calc(var(--pm, 1px) * ${size + gap})` : v(size + gap);
+    return { width: w, height: w, translate: "-50% -50%" };
+  };
   const rowOn = phone ? sel : hover;
 
   return (
@@ -721,7 +968,7 @@ export function Home() {
       </div>
 
       {/* The wordmark, set huge and cropped by the top edge. */}
-      <h1 data-wordmark data-hide className="absolute origin-top-left font-bold leading-none tracking-[-0.055em]" style={phone ? { left: 12, top: -4, fontSize: 76, zIndex: 41, scale: view === "orbit" ? "1" : "0.29", translate: view === "orbit" ? "0 0" : "4px 22px", transformOrigin: "0 0", transition: "scale 0.9s cubic-bezier(0.16,1,0.3,1), translate 0.9s cubic-bezier(0.16,1,0.3,1)" } : { left: v(14), top: v(-18), fontSize: v(168), zIndex: 41 }}>
+      <h1 data-wordmark data-hide className="absolute origin-top-left font-bold leading-none tracking-[-0.055em]" style={phone ? { left: 12, top: -4, fontSize: 76, zIndex: 41, scale: ring ? "1" : "0.29", translate: ring ? "0 0" : "4px 22px", transformOrigin: "0 0", transition: "scale 0.9s cubic-bezier(0.16,1,0.3,1), translate 0.9s cubic-bezier(0.16,1,0.3,1)" } : { left: v(14), top: v(-18), fontSize: v(168), zIndex: 41 }}>
         <span aria-hidden className="flex">
           {"marn".split("").map((c, i) => (
             <span key={i} className="mask" style={{ overflowClipMargin: "0.3em" }}>
@@ -733,12 +980,30 @@ export function Home() {
       </h1>
 
       {/* The ring: its back under the logo, its front half over it; the loader draws the progress stroke. */}
-      <svg ref={(el) => void (hz.current.svg = el)} aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" style={{ zIndex: 5, opacity: view === "orbit" ? 1 : 0, transition: "opacity 0.6s" }}>
-        <path ref={(el) => void (hz.current.back = el)} fill="none" stroke="#000" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+      <svg ref={(el) => void (hz.current.svg = el)} data-track aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" style={{ zIndex: 5, opacity: ring ? 1 : 0, transition: "opacity 0.6s" }}>
+        <path ref={(el) => void (hz.current.back = el)} fill="none" stroke="#000" strokeWidth={1} pathLength={1} vectorEffect="non-scaling-stroke" />
         <path ref={(el) => void (hz.current.prog = el)} fill="none" stroke="#000" strokeWidth={1.5} pathLength={1} strokeDasharray="0 1" opacity={0} vectorEffect="non-scaling-stroke" />
       </svg>
-      <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" style={{ zIndex: 21, opacity: view === "orbit" ? 1 : 0, transition: "opacity 0.6s" }} viewBox={undefined}>
-        <path ref={(el) => void (hz.current.front = el)} fill="none" stroke="#000" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+      <svg data-track aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" style={{ zIndex: view === "gyroscope" ? 35 : 21, opacity: ring ? 1 : 0, transition: "opacity 0.6s" }} viewBox={undefined}>
+        <path ref={(el) => void (hz.current.front = el)} fill="none" stroke="#000" strokeWidth={1} pathLength={1} vectorEffect="non-scaling-stroke" />
+      </svg>
+
+      {/* The far end of the spiral: plain dots, moved by transform alone, that carry it on down to nothing. */}
+      <div ref={dots} aria-hidden className="pointer-events-none absolute inset-0" style={{ zIndex: 7, opacity: view === "spiral" ? 1 : 0, transition: `opacity 0.4s ${view === "spiral" ? "1s" : "0s"}` }}>
+        {Array.from({ length: DEEP }, (_, j) => (
+          <span key={j} className="absolute left-0 top-0 size-10 origin-top-left rounded-full" style={{ background: "radial-gradient(closest-side, currentColor 72%, transparent)", willChange: "transform" }} />
+        ))}
+      </div>
+
+      {/* The ink the discs trail between views. */}
+      <canvas ref={ink} aria-hidden className="pointer-events-none absolute inset-0 size-full" style={{ zIndex: 8 }} />
+
+      {/* Eclipse: the shadow on each disc, and the light that shows around the one in front when it is covered. */}
+      <svg ref={shades} aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" style={{ zIndex: 36 }}>
+        {projects.map((pr) => (
+          <path key={pr.slug} />
+        ))}
+        <circle fill="none" strokeWidth={5} opacity={0} />
       </svg>
 
       {/* The type logo at the centre of the ring. */}
@@ -761,13 +1026,13 @@ export function Home() {
       </div>
 
       {/* The focus rings that mark the front of the ring. */}
-      <div ref={focus} data-hide aria-hidden className="pointer-events-none absolute left-0 top-0" style={{ zIndex: 29, opacity: view === "orbit" ? 1 : 0, transition: "opacity 0.5s" }}>
+      <div ref={focus} data-hide aria-hidden className="pointer-events-none absolute left-0 top-0" style={{ zIndex: 29, opacity: ring ? 1 : 0, transition: "opacity 0.5s" }}>
         <div data-focus className="relative">
-          <div className="absolute rounded-full border-[1.5px] border-black" style={{ width: phone ? "calc(var(--pm, 1px) * 152)" : v(262), height: phone ? "calc(var(--pm, 1px) * 152)" : v(262), translate: "-50% -50%" }} />
-          <svg viewBox="0 0 290 290" className="spin-slow absolute" style={{ width: phone ? "calc(var(--pm, 1px) * 168)" : v(290), height: phone ? "calc(var(--pm, 1px) * 168)" : v(290), translate: "-50% -50%" }}>
-            <circle cx={145} cy={145} r={144.5} fill="none" stroke="#000" strokeDasharray="2 7" />
+          <div className="absolute rounded-full border-[1.5px] border-black" style={round(phone ? 18 : 32)} />
+          <svg className="spin-slow absolute" style={round(phone ? 34 : 60)}>
+            <circle cx="50%" cy="50%" r="49.8%" fill="none" stroke="#000" strokeDasharray="2 7" />
           </svg>
-          <div className="spin absolute" style={{ width: phone ? "calc(var(--pm, 1px) * 152)" : v(262), height: phone ? "calc(var(--pm, 1px) * 152)" : v(262), translate: "-50% -50%" }}>
+          <div ref={dot} className={`absolute ${view === "orbit" ? "spin" : ""}`} style={round(phone ? 18 : 32)}>
             <span className="absolute left-1/2 top-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black" />
           </div>
         </div>
@@ -781,23 +1046,23 @@ export function Home() {
             ref={(el) => void (discs.current[i] = el)}
             href={`/work/${pr.slug}`}
             aria-label={`${pr.title}, ${pr.kind}`}
-            data-cursor={view === "orbit" && i !== sel ? "turn" : "open"}
+            data-cursor={ring && i !== sel ? "turn" : "open"}
             data-grey="1"
-            className={`disc overflow-hidden ${view === "orbit" ? "cursor-grab touch-none" : ""}`}
+            className={`disc overflow-hidden ${ring ? "cursor-grab touch-none" : ""}`}
             style={{ width: BASE, height: BASE, opacity: 0, pointerEvents: view === "list" && !phone ? "none" : undefined }}
             onClick={(e) => onDisc(i, e)}
-            onFocus={() => (view === "orbit" ? pick(i) : hoverIn(i))}
+            onFocus={() => (ring ? pick(i) : hoverIn(i))}
             onPointerEnter={(e) => e.pointerType === "mouse" && hoverIn(i)}
             onPointerLeave={hoverOut}
             draggable={false}
           >
-            <ProjectCircle slug={pr.slug} className="size-full" paused={(view === "orbit" && i !== sel && i !== hover) || (view === "grid" && i !== (hover ?? sel))} />
+            <ProjectCircle slug={pr.slug} className="size-full" paused={(ring && i !== sel && i !== hover) || (view === "grid" && i !== (hover ?? sel))} />
           </a>
         ))}
       </div>
 
-      {/* ---------------- Orbit (desktop): the intro, the list on the left, the labels on the ring. */}
-      {view === "orbit" && !phone && (
+      {/* ---------------- The orbits (desktop): the intro, the list on the left, the labels by the front disc. */}
+      {ring && !phone && (
         <div data-orbit-text className="t-small">
           <div data-hide className="absolute" style={{ left: `calc(50% + ${v(40)})`, top: v(58), width: v(310), zIndex: 42 }}>
             <p data-intro className="leading-[1.3]">
@@ -809,7 +1074,7 @@ export function Home() {
               </span>
             </a>
           </div>
-          <ul data-hide className="absolute leading-[1.55]" style={{ left: v(20), top: `calc(50% + ${v(560 - 450)})`, zIndex: 42 }} onPointerLeave={hoverOut}>
+          <ul data-hide className="absolute leading-[1.55]" style={{ left: v(20), top: `min(calc(50% + ${v(560 - 450)}), calc(100% - ${N * 1.55}em - 64px))`, zIndex: 42 }} onPointerLeave={hoverOut}>
             {projects.map((pr, i) => (
               <li key={pr.slug}>
                 <a
@@ -824,15 +1089,15 @@ export function Home() {
               </li>
             ))}
           </ul>
-          {/* The front disc's name and kind sit on the ring either side of it. */}
-          <p data-hide className="pointer-events-none absolute font-bold" style={{ right: `calc(50% - ${v(580 - 720)})`, top: `calc(50% + ${v(611 - 450)})`, zIndex: 42 }}>
+          {/* The front disc's name and kind: either side of it on the ring, under it, or beside it on the spiral. */}
+          <p data-hide className="pointer-events-none absolute font-bold" style={{ right: `calc(50% - ${v(label.name - 720)})`, top: `calc(50% + ${v(label.y - 450)})`, zIndex: 42 }}>
             <span className="mask">
               <span key={p.slug} className={hover !== null && hover !== sel ? "t-grey" : ""} data-roll>
                 <span className="roll-in">{p.title}</span>
               </span>
             </span>
           </p>
-          <p data-hide className="pointer-events-none absolute" style={{ left: `calc(50% + ${v(1003 - 720)})`, top: `calc(50% + ${v(612 - 450)})`, zIndex: 42 }}>
+          <p data-hide className="pointer-events-none absolute" style={view === "spiral" ? { right: `calc(50% - ${v(label.kind - 720)})`, top: `calc(50% + ${v(label.y - 450)} + 1.3em)`, zIndex: 42 } : { left: `calc(50% + ${v(label.kind - 720)})`, top: `calc(50% + ${v(label.y - 450)})`, zIndex: 42 }}>
             <span className="mask">
               <span key={p.slug} className={hover !== null && hover !== sel ? "t-grey" : ""} data-roll>
                 <span className="roll-in">{p.kind}</span>
@@ -845,10 +1110,10 @@ export function Home() {
       {/* ---------------- Orbit (phone): the intro above, the picked project and its button below. */}
       {phone && (
         <div className="absolute inset-x-0 flex flex-col" style={{ top: 96, bottom: 64, padding: "0 16px", zIndex: 42, pointerEvents: "none" }}>
-          <p data-intro data-hide className="leading-[1.35]" style={{ fontSize: 14, opacity: view === "orbit" ? 1 : 0, transition: "opacity 0.4s" }}>
+          <p data-intro data-hide className="leading-[1.35]" style={{ fontSize: 14, opacity: ring ? 1 : 0, transition: "opacity 0.4s" }}>
             {INTRO_PHONE}
           </p>
-          {view === "orbit" && (
+          {ring && (
             <>
               {/* Sized in the ring's own unit, so the front disc never reaches the name below at any width. */}
               <div data-orbit-box className="relative mx-[-16px] flex-none" style={{ height: "min(calc(var(--m) * 305), max(220px, calc(100svh - 500px)))" }} />
@@ -890,7 +1155,7 @@ export function Home() {
             style={
               phone
                 ? { left: 16, right: 16, top: 96, bottom: 120, gridTemplateColumns: "1fr 1fr", gridAutoRows: "minmax(0, 1fr)", gap: 18 }
-                : { left: `calc(50% - ${v(480)})`, width: v(960), top: `calc(50% - ${v(320)})`, height: v(640), gridTemplateColumns: "repeat(4, 1fr)", columnGap: v(70), rowGap: v(60) }
+                : { left: `calc(50% - ${v(480)})`, width: v(1120), top: `calc(50% - ${v(320)})`, height: v(640), gridTemplateColumns: "repeat(5, 1fr)", columnGap: v(60), rowGap: v(60) }
             }
           >
             {projects.map((pr) => (
@@ -925,15 +1190,15 @@ export function Home() {
       {view === "list" && (
         <div data-list className="absolute inset-0" style={{ zIndex: 25 }} onPointerLeave={() => (live.current.pointer = null)}>
           {!phone &&
-            [548, 888, 1228].map((x) => (
+            [416, 688, 1228].map((x) => (
               <div key={x} data-col aria-hidden className="absolute w-px" style={{ left: v(x), top: `calc(50% + ${v(200 - 450)})`, bottom: v(56), background: "var(--hair)" }} />
             ))}
           {!phone && (
             <div className="t-grey absolute" style={{ top: `calc(50% + ${v(212 - 450)})`, left: 0, right: 0, fontSize: "max(11px, calc(var(--v) * 11))" }}>
               {[
                 ["Project", 20],
-                ["Type", 560],
-                ["In numbers", 900],
+                ["Type", 428],
+                ["Hypothesis", 700],
               ].map(([t, x]) => (
                 <span key={t} className="mask absolute" style={{ left: v(x as number) }}>
                   <span data-cell-text>{t}</span>
@@ -943,7 +1208,7 @@ export function Home() {
           )}
           <ul className="absolute inset-x-0" style={phone ? { top: 92 } : { top: `calc(50% + ${v(250 - 450)})` }} onPointerLeave={hoverOut}>
             {projects.map((pr, i) => (
-              <li key={pr.slug} data-row className="relative" style={{ height: phone ? PHONE_ROW : v(56) }}>
+              <li key={pr.slug} data-row className="relative" style={{ height: phone ? PHONE_ROW : ROW }}>
                 <div data-line aria-hidden className="absolute top-0 h-px" style={{ left: phone ? 16 : 0, right: phone ? 16 : 0, background: "var(--hair)" }} />
                 <a
                   href={`/work/${pr.slug}`}
@@ -953,15 +1218,15 @@ export function Home() {
                   onFocus={() => hoverIn(i)}
                   onClick={(e) => onDisc(i, e)}
                 >
-                  <span className={`mask leading-tight ${i === rowOn ? "font-bold" : ""}`} style={phone ? { fontSize: 24, letterSpacing: "-0.02em" } : { position: "absolute", left: v(20), fontSize: v(22) }}>
+                  <span className={`mask leading-tight ${i === rowOn ? "font-bold" : ""}`} style={phone ? { fontSize: `min(24px, calc(${PHONE_ROW} * 0.36))`, letterSpacing: "-0.02em" } : { position: "absolute", left: v(20), fontSize: v(22) }}>
                     <span data-cell-text>{pr.title}</span>
                   </span>
-                  <span className={`mask ${phone ? "" : "t-small"}`} style={phone ? { fontSize: 13, color: i === sel ? "#000" : undefined } : { position: "absolute", left: v(560), fontSize: "max(13px, calc(var(--v) * 15))" }}>
+                  <span className={`mask ${phone ? "" : "t-small"}`} style={phone ? { fontSize: 13, color: i === sel ? "#000" : undefined } : { position: "absolute", left: v(428), fontSize: "max(13px, calc(var(--v) * 15))" }}>
                     <span data-cell-text>{pr.kind}</span>
                   </span>
                   {!phone && (
-                    <span className="mask" style={{ position: "absolute", left: v(900), fontSize: "max(13px, calc(var(--v) * 15))" }}>
-                      <span data-cell-text>{pr.inNumbers}</span>
+                    <span className="mask" style={{ position: "absolute", left: v(700), width: v(516), lineHeight: 1.25, fontSize: "max(13px, calc(var(--v) * 15))" }}>
+                      <span data-cell-text>{pr.hypothesis}</span>
                     </span>
                   )}
                   {!phone && i === rowOn && (
@@ -986,7 +1251,7 @@ export function Home() {
 
       {/* ---------------- The view switch and the small print. */}
       <div data-hide className="t-small absolute flex" style={{ left: phone ? 16 : v(20), bottom: phone ? 22 : v(20), gap: phone ? 6 : v(4), zIndex: 44, fontSize: phone ? 14 : undefined }} role="group" aria-label="View">
-        {views.map((w) => (
+        {VIEWS.map((w) => (
           <button
             key={w}
             type="button"
