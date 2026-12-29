@@ -62,7 +62,7 @@ export function Flow({ w, narrow }: { w: Workflow; narrow: boolean }) {
   const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.5, pathLength: 1, strokeDasharray: "1 1" };
   return (
     <div className="stage-box">
-      <div className="stage" style={{ height: f(w.height) }}>
+      <div className="flow-stage" style={{ height: f(w.height) }}>
         <svg viewBox={`0 0 1488 ${w.height}`} aria-hidden className="absolute inset-0 size-full overflow-visible">
           {w.group && <rect x={w.group[0]} y={w.group[1]} width={w.group[2]} height={w.group[3]} rx={14} fill="currentColor" fillOpacity={0.08} />}
           {w.lines.map((d) => (

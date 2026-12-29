@@ -78,7 +78,7 @@ function Picked({ w, narrow }: { w: Workflow; narrow: boolean }) {
       });
       if (narrow) return;
       gsap
-        .timeline({ scrollTrigger: seen(q(".stage")[0], "top 85%") })
+        .timeline({ scrollTrigger: seen(q(".flow-stage")[0], "top 85%") })
         .fromTo(q("[data-flip]"), FLAT, { ...FACE, duration: 0.7, stagger: 0.06, ease: "back.out(1.3)", clearProps: "transform" })
         .fromTo(q("[data-draw]"), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.6, stagger: 0.05, ease: "power2.inOut" }, 0.25)
         .from(q("[data-tip]"), { autoAlpha: 0, duration: 0.5, ease: "none" }, 0.8);

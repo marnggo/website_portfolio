@@ -594,7 +594,7 @@ html:not([data-intro]) .loader { display: none; }
 .auto-lede { max-width: 44em; margin-top: 1em; }
 .auto h3, .auto h4, .auto-h3 { font-weight: 700; font-size: max(17px, calc(var(--v) * 19)); line-height: 1.25; letter-spacing: -0.015em; }
 .auto h3.auto-h3 { margin-top: calc(var(--v) * 84); font-size: max(22px, calc(var(--v) * 30)); letter-spacing: -0.03em; }
-.status { display: inline-block; width: max-content; border-radius: 6px; padding: 0.2em 0.6em; box-shadow: inset 0 0 0 1px currentColor; font-weight: 700; font-size: max(12px, calc(var(--v) * 13)); }
+.status { display: inline-block; width: max-content; border-radius: 6px; padding: 0.2em 0.6em; outline: 1px solid currentColor; outline-offset: -1px; font-weight: 700; font-size: max(12px, calc(var(--v) * 13)); }
 .status[data-built] { background: currentColor; }
 .status[data-built]::first-line { color: var(--ground); }
 
@@ -633,7 +633,7 @@ html:not([data-intro]) .loader { display: none; }
 
 /* A diagram at the Figma file's own measures: --f is one of its px. */
 .stage-box { container-type: inline-size; }
-.stage { --f: min(calc(100cqw / 1488), 1.3px); position: relative; width: calc(var(--f) * 1488); margin-inline: auto; }
+.flow-stage { --f: min(calc(100cqw / 1488), 1.3px); position: relative; width: calc(var(--f) * 1488); margin-inline: auto; }
 .node { display: flex; flex-direction: column; height: 100%; overflow: clip; border-radius: calc(var(--f) * 10); background: #fff; color: #16181d; font-size: max(11.5px, calc(var(--f) * 14)); line-height: 1.42; }
 .node-kind { padding: calc(var(--f) * 9) calc(var(--f) * 16); font-weight: 700; font-size: max(11.5px, calc(var(--f) * 13)); line-height: 1.38; }
 .node-body { display: flex; flex: 1; flex-direction: column; gap: calc(var(--f) * 5); padding: calc(var(--f) * 10) calc(var(--f) * 16); }
@@ -641,7 +641,7 @@ html:not([data-intro]) .loader { display: none; }
 .node pre { border-radius: calc(var(--f) * 6); background: #f1f2f5; padding: calc(var(--f) * 8) calc(var(--f) * 10); font: calc(var(--f) * 12) / 1.5 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; }
 .node-tools { display: flex; align-items: center; gap: calc(var(--f) * 8); margin-top: auto; color: #535966; font-weight: 500; font-size: max(11px, calc(var(--f) * 12.5)); line-height: 1.2; }
 .node-icons { display: flex; flex: none; gap: 0.3em; }
-.node-icons > span { display: grid; place-items: center; min-width: 1.8em; height: 1.8em; padding: 0 0.3em; border-radius: 0.45em; background: #fff; box-shadow: inset 0 0 0 1px #d5d9e0; }
+.node-icons > span { display: grid; place-items: center; min-width: 1.8em; height: 1.8em; padding: 0 0.3em; border-radius: 0.45em; background: #fff; outline: 1px solid #d5d9e0; outline-offset: -1px; }
 .node-icons img { width: auto; height: 1.2em; max-width: 2.4em; object-fit: contain; }
 .flow-labels { font-weight: 700; font-size: max(11.5px, calc(var(--f) * 13)); line-height: 1.38; white-space: nowrap; }
 .flow-evidence { font-size: max(12px, calc(var(--f) * 14)); }
@@ -672,7 +672,7 @@ html:not([data-intro]) .loader { display: none; }
 .case-grid p { max-width: 30em; margin-top: 0.4em; }
 .auto .big { margin-top: 0.12em; font-weight: 700; font-size: max(40px, calc(var(--v) * 64)); line-height: 1.12; letter-spacing: -0.05em; }
 .change { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--v) * 28); }
-.change i { display: block; height: 12px; margin: 6px 0 12px; box-shadow: inset 0 0 0 1px currentColor; transform-origin: 0 50%; }
+.change i { display: block; height: 12px; margin: 6px 0 12px; outline: 1px solid currentColor; outline-offset: -1px; transform-origin: 0 50%; }
 .change i[data-after] { background: currentColor; }
 .auto-pill { width: max-content; margin-top: 22px; padding: 0 24px; background: #000; color: #fff; }
 .auto-pill:hover { background: #fff; color: #000; }
