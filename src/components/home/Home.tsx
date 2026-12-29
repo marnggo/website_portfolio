@@ -3,13 +3,17 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { SplitText } from "gsap/SplitText";
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { CROSS_S, crossingTo, DOWN, LINES, pose, seat, setCrossing, span } from "@/components/automation/line";
 import { away, DEEP, deep, front, place, shade, shadow, smooth, track, type Orbit } from "@/components/home/orbits";
 import { ProjectCircle } from "@/components/ProjectCircle";
 import { Nav } from "@/components/site/Nav";
+import { Switch } from "@/components/site/Switch";
 import { onReveal, transition } from "@/components/site/Transition";
 import { TypeRings } from "@/components/site/TypeRings";
 import { contactEmail, projects } from "@/data/projects";
+import { workflows } from "@/data/workflows";
 import { useHydrated, usePhone } from "@/lib/phone";
 import { mPx, reduced, useManilaTime, v, vPx } from "@/lib/site";
 
@@ -20,7 +24,7 @@ const VIEWS: View[] = ["orbit", "spiral", "eclipse", "gyroscope", "grid", "list"
 /** The views that turn, one project at the front. */
 const turns = (w: View): w is "orbit" | Orbit => w !== "grid" && w !== "list";
 type Pt = { x: number; y: number };
-type Disc = { cx: number; cy: number; d: number; blur: number; rot: number; z: number; o: number };
+type Disc = { cx: number; cy: number; d: number; blur: number; rot: number; z: number; o: number; tilt?: number };
 
 const N = projects.length;
 const STEP = 360 / N; // degrees between neighbours on the ring
@@ -67,6 +71,13 @@ const FLIGHT: Record<View, { spin: number; pull: number; turned: number }> = {
   list: { spin: 1, pull: 0.4, turned: 1 },
 };
 const FLIGHT_S = 1.7;
+/** On the way between the sides: t is 0 at the ring and 1 at the list; each disc's place in the list, and its size there. */
+type Cross = { t: number; rank: number[]; size: number };
+/** Each disc's place from the left, which decides the line it lies down on when the page crosses to Automation. */
+const ranks = (d: Disc[]) => {
+  const order = d.map((_, i) => i).sort((a, b) => d[a].cx - d[b].cx);
+  return d.map((_, i) => order.indexOf(i));
+};
 
 const INTRO = "I spend my time building creative tools, landing pages, and tactile web software. Have a look around, each project opens up into its own case study.";
 const INTRO_PHONE = "Hi, I'm Marione, a design engineer and a full-stack developer. Have a look around, each project opens up into its own case study.";
@@ -123,7 +134,10 @@ export function Home() {
   const phone = usePhone();
   const hydrated = useHydrated();
   const time = useManilaTime();
-  const [view, setView] = useState<View>(lastView);
+  const router = useRouter();
+  const [came] = useState(() => crossingTo("home")); // from Automation: this page opens on its lines and tips them back into discs
+  const [side, setSide] = useState(came !== null); // the page is wearing the Automation side
+  const [view, setView] = useState<View>(came ? "orbit" : lastView);
   const [sel, setSel] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
   const [pct, setPct] = useState(0);
@@ -131,8 +145,11 @@ export function Home() {
   const [loaderGone, setLoaderGone] = useState(false); // its DOM is only needed on the first landing
 
   // Everything the frame loop reads; refs so the loop never restarts.
+  const arriving = useRef<gsap.core.Timeline | null>(null);
+  const leaving = useRef(false);
   const live = useRef({
-    view: lastView as View,
+    view: view as View,
+    cross: (came && { t: came.far ? DOWN : 1, rank: [], size: came.far ? 0.01 : 1 }) as Cross | null, // on the way between the sides
     rot: 0, // the ring's turn, in projects: disc i sits at 90° + (i - rot) * STEP
     want: 0, // where the turn is heading; rot follows it on a spring that never jumps in speed
     vel: 0,
@@ -180,6 +197,7 @@ export function Home() {
   const ink = useRef<HTMLCanvasElement>(null);
   const dots = useRef<HTMLDivElement>(null);
   const braces = useRef<HTMLDivElement>(null);
+  const flood = useRef<HTMLDivElement>(null);
   const logo = useRef<HTMLDivElement>(null);
   const braceAt = useRef<{ x: number; y: number; h: number } | null>(null);
 
@@ -243,6 +261,14 @@ export function Home() {
     const sway = Math.cos(now * 0.9 + i * 2.7) * 3 * k * free;
     const d = along(g.size, s) * k * Math.min(1, e * 2.5) * (1 + 0.025 * free * Math.sin(now * 1.7 + i));
     return { cx: p.x + sway, cy: p.y + bob, d, blur: along(g.blur, s), rot: 0, z: s < 0 ? 10 + Math.round((s + 1) * 4) : 30 + Math.round(s * 9), o: 1 };
+  };
+
+  /** Disc i on its way to the Automation side: it flies to its line, rolling, and tips over until only its edge shows. */
+  const crossed = (i: number, c: Disc, X: Cross): Disc => {
+    const s = seat(X.rank[i], N, root.current?.clientWidth ?? innerWidth, innerHeight);
+    const { fly: k, tilt } = pose(X.t, s.line);
+    const roll = X.rank[i] < N / 2 ? -150 : 150;
+    return { cx: lerp(c.cx, s.x, k), cy: lerp(c.cy, s.y, k), d: lerp(c.d, s.d, k) * X.size, blur: c.blur * (1 - k), rot: c.rot + roll * k, z: k > 0.1 ? 30 : c.z, o: lerp(c.o, 1, k), tilt };
   };
 
   /** Disc i on its way between two views: round the picked disc, drawn in, then thrown out to where it belongs. */
@@ -357,7 +383,20 @@ export function Home() {
     const { back, front: near, prog, svg } = hz.current;
     if (!back || !near || !prog || !svg) return;
     svg.setAttribute("viewBox", `0 0 ${svg.clientWidth} ${svg.clientHeight}`);
-    const { view, rot: turned } = live.current;
+    const { view, rot: turned, cross: X } = live.current;
+    if (X?.rank.length) {
+      // The lines the discs lie down on: first as wide as the discs, then as wide as the list.
+      const W = svg.clientWidth;
+      const edge = innerWidth < 768 ? 16 : 20 * vPx();
+      let d = "";
+      for (let i = 0; i < LINES; i++) {
+        const { a, b, y } = span(X.t, i, N, W, innerHeight, edge, X.size);
+        if (b - a > 0.5) d += `M${a.toFixed(1)} ${Math.round(y) + 0.5}H${b.toFixed(1)}`; // on whole pixels, like the list's own
+      }
+      near.setAttribute("d", d);
+      if (!turns(view)) back.setAttribute("d", "");
+      return;
+    }
     if (view !== "orbit" && turns(view)) {
       const o = map(0, 0);
       const k = unit();
@@ -395,12 +434,14 @@ export function Home() {
 
   /* ------------------------------------------------------------ the frame loop */
 
-  useEffect(() => {
+  // A layout effect: coming from Automation, the first paint must already show its lines.
+  useLayoutEffect(() => {
     const L = live.current;
     measure();
     const now0 = performance.now();
     L.cur = projects.map((_, i) => target(i, 0));
     if (L.mix.every((m) => m === 1)) L.from = L.cur.map((d) => ({ ...d }));
+    if (L.cross) L.cross.rank = ranks(L.cur);
     let last = performance.now();
 
     const frame = () => {
@@ -439,7 +480,7 @@ export function Home() {
 
       // Orbit: the auto turn, one project every 5.5 s while nobody is steering.
       if (turns(L.view) && !r) {
-        L.idle = L.mix.some((m) => m < 1) ? 0 : L.idle + dt;
+        L.idle = L.cross || L.mix.some((m) => m < 1) ? 0 : L.idle + dt;
         if (L.idle > 5.5 && L.hover === null && !L.drag && L.enter[N - 1] === 1 && !document.hidden) {
           L.idle = 0;
           turnTo(Math.round(L.rot) + 1, 2.8);
@@ -484,12 +525,13 @@ export function Home() {
         if (!el) continue;
         const t = target(i, now);
         const m = L.mix[i];
-        const c =
+        const own =
           m >= 1 || !hub
             ? t
             : L.ride
               ? ride(i, t, m)
               : fly(i, t, m, hub);
+        const c = L.cross ? crossed(i, own, L.cross) : own;
         const was = L.cur[i];
         L.cur[i] = c;
         L.squeeze[i] = r ? 1 : lerp(L.squeeze[i], L.pressed === i ? 0.95 : 1, 1 - Math.pow(0.0001, dt));
@@ -500,7 +542,8 @@ export function Home() {
         const long = m < 1 ? 1 + Math.min(0.32, (Math.hypot(vx, vy) / Math.max(dt, 0.004) / unit()) * 0.00012) : 1;
         const way = long > 1.01 ? Math.atan2(vy, vx) : 0;
         const sc = Math.max(0.0001, sd / BASE);
-        el.style.transform = `translate3d(${c.cx}px, ${c.cy}px, 0) rotate(${way}rad) scale(${sc * long}, ${sc / long}) rotate(${c.rot * deg - way}rad) translate(-50%, -50%)`;
+        // Never quite flat: Chrome paints nothing for a disc that first shows with no height, and does not come back to it.
+        el.style.transform = `translate3d(${c.cx}px, ${c.cy}px, 0) scale(1, ${Math.max(0.002, c.tilt ?? 1)}) rotate(${way}rad) scale(${sc * long}, ${sc / long}) rotate(${c.rot * deg - way}rad) translate(-50%, -50%)`;
         if (m > 0 && m < 1 && !r) {
           // After a slow frame the ring's paint is filled in along the ring, so it never cuts across.
           const steps = L.ride ? Math.max(1, Math.ceil((m - L.seen[i]) / 0.012)) : 1;
@@ -520,7 +563,7 @@ export function Home() {
         el.style.visibility = c.o < 0.01 ? "hidden" : ""; // faded out: not there to click either
         const lit = L.hover ?? L.sel;
         // Orbit: the front disc and the one under the pointer both show their colour; elsewhere the lit one.
-        el.dataset.grey = L.view === "list" || (m > 0 && m < 0.86) || i === lit || (turns(L.view) && (i === L.sel || i === L.hover)) || (L.view === "eclipse" && Math.abs(away(i, L.rot, N)) < 0.8) ? "0" : "1";
+        el.dataset.grey = L.view === "list" || (L.cross && L.cross.t > 0.08) || (m > 0 && m < 0.86) || i === lit || (turns(L.view) && (i === L.sel || i === L.hover)) || (L.view === "eclipse" && Math.abs(away(i, L.rot, N)) < 0.8) ? "0" : "1";
         // Eclipse: the shadow grows as a disc lands on the line, rides on it, and slips off when it leaves for another view.
         const path = shades.current?.children[i];
         if (path) {
@@ -534,8 +577,11 @@ export function Home() {
 
       // What waits for the discs: the line draws itself as they are thrown out, then the focus rings and braces close in.
       const m = Math.min(1, L.mix[L.hub]);
-      const drawn = m < 1 && !L.ride ? `${smooth((m - 0.4) / 0.6)} 1` : "";
-      for (const path of [hz.current.back, hz.current.front]) if (path && path.style.strokeDasharray !== drawn) path.style.strokeDasharray = drawn;
+      const drawn = L.cross ? `${1 - smooth(L.cross.t / 0.35)} 1` : m < 1 && !L.ride ? `${smooth((m - 0.4) / 0.6)} 1` : "";
+      for (const path of [hz.current.back, hz.current.front]) {
+        const dash = L.cross && path === hz.current.front ? "" : drawn; // while crossing, the front path holds the list's lines
+        if (path && path.style.strokeDasharray !== dash) path.style.strokeDasharray = dash;
+      }
       const shut = L.ride ? 0.84 : 0.72;
       if (focus.current) (focus.current.firstElementChild as HTMLElement).style.scale = m < 1 ? String(m < shut ? 0 : land((m - shut) / (1 - shut))) : "";
       if (braces.current) braces.current.style.opacity = m < 0.85 ? "0" : "1";
@@ -561,6 +607,7 @@ export function Home() {
       if (focus.current) {
         const other = L.view !== "orbit" && turns(L.view) ? front(L.view, innerWidth < 768) : null;
         const f = other ? map(other.x, other.y) : orbitAt(90).p;
+        if (L.cross) (focus.current.firstElementChild as HTMLElement).style.scale = String(1 - smooth(L.cross.t / 0.22));
         focus.current.style.transform = `translate3d(${f.x}px, ${f.y}px, 0)`;
         // In the other orbits the dot goes round once per project, and the rings let go of a disc that is leaving.
         const p = L.rot;
@@ -583,7 +630,7 @@ export function Home() {
             halo.setAttribute("stroke", glow);
           }
         }
-        if (L.view === "gyroscope") drawRing(r ? 0 : now);
+        if (L.view === "gyroscope" || L.cross) drawRing(r ? 0 : now);
       }
       // Grid: the braces close around the hovered disc.
       if (braces.current && L.view === "grid") {
@@ -608,6 +655,7 @@ export function Home() {
         setSel(s);
       }
     };
+    if (L.cross) frame();
     gsap.ticker.add(frame);
     const ro = () => {
       measure();
@@ -828,9 +876,17 @@ export function Home() {
     });
   };
 
+  /* ------------------------------------------------------------ to the Automation side and back */
+
+  /** The colour's circle, `r` px wide, around the switch (on a phone, around the menu it is in). */
+  const pool = (r: number, from = root.current!.querySelector("[data-stay] .switch svg") ?? root.current!.querySelector("header button")!) => {
+    const s = from.getBoundingClientRect();
+    return `circle(${r}px at ${s.left + s.width / 2}px ${s.top + s.height / 2}px)`;
+  };
+
   /* ------------------------------------------------------------ the loader and the entrances */
 
-  useGSAP(
+  const { contextSafe } = useGSAP(
     () => {
       if (!hydrated) return;
       const q = gsap.utils.selector(root);
@@ -838,6 +894,37 @@ export function Home() {
       const html = document.documentElement;
       const playLoader = !loaded && html.dataset.intro === "1";
       const words = SplitText.create(q("[data-intro]"), { type: "lines", mask: "lines" });
+
+      if (came && L.cross) {
+        setCrossing(null);
+        setLoaderGone(true);
+        lastView = "orbit";
+        q('[data-stay] .switch a[href="/"]')[0]?.focus({ preventScroll: true }); // the link that was pressed went with the old page
+        arriving.current = gsap
+          .timeline()
+          .set(flood.current, { clipPath: pool(Math.hypot(innerWidth, innerHeight)) })
+          .to(L.cross, { size: 1, duration: 0.3, ease: "power2.out" }, 0)
+          .to(
+            L.cross,
+            {
+              t: 0,
+              duration: CROSS_S * L.cross.t,
+              ease: "none",
+              onComplete: () => {
+                L.cross = null;
+                drawRing();
+              },
+            },
+            came.far ? 0.1 : 0,
+          )
+          .to(flood.current, { clipPath: pool(0), duration: 0.95, ease: "power2.inOut" }, 0.25)
+          .add(() => setSide(false), 0.66)
+          .from(q("[data-fade]"), { autoAlpha: 0, duration: 0.6 }, 1)
+          .from(came.far ? q("[data-char], header [data-rise], [data-stay] [data-rise]") : [], { yPercent: 110, duration: 0.8, stagger: 0.02, ease: "expo.out" }, 0)
+          .from(q("[data-orbit-text] [data-rise], [data-views] [data-rise]"), { yPercent: 110, duration: 1, stagger: 0.02, ease: "expo.out" }, 1)
+          .from(words.lines, { yPercent: 110, duration: 1, stagger: 0.05, ease: "expo.out" }, 0.8);
+        return;
+      }
 
       /** The page's own entrance; `t` is where it starts on tl. */
       const entrance = (tl: gsap.core.Timeline, t: number, chars = true) => {
@@ -959,6 +1046,34 @@ export function Home() {
     { scope: root, dependencies: [hydrated, phone] },
   );
 
+  /** To Automation: the colour floods in from the switch, and the discs leave the ring for the lines of that page's list. */
+  const cross = contextSafe((from: Element) => {
+    const L = live.current;
+    if (leaving.current) return true;
+    if (reduced()) return false;
+    leaving.current = true;
+    arriving.current?.kill(); // pressed while still coming back: turn around from here
+    const { color, ink, dim } = workflows[0];
+    const q = gsap.utils.selector(root);
+    root.current!.style.pointerEvents = "none";
+    const back = L.cross;
+    const X = (L.cross ??= { t: 0, rank: ranks(L.cur), size: 1 });
+    setSide(true);
+    gsap
+      .timeline({
+        delay: from.closest("#menu-sheet") ? 0.4 : 0, // the menu is still closing
+      })
+      .to(q("[data-orbit-text] :is([data-rise], [data-roll]), [data-views] [data-rise]"), { yPercent: -110, duration: 0.4, stagger: 0.006, ease: "power3.in", overwrite: true }, 0)
+      .to(q("[data-orbit-text], [data-views], [data-list], [data-grid], [data-intro]"), { autoAlpha: 0, duration: 0.25, ease: "none" }, 0.2)
+      .fromTo(flood.current, { clipPath: back ? getComputedStyle(flood.current!).clipPath : pool(0, from) }, { clipPath: pool(Math.hypot(innerWidth, innerHeight), from), duration: 0.95, ease: "power2.inOut" }, 0)
+      .to(X, { t: 1, size: 1, duration: CROSS_S * (1 - X.t), ease: "none" }, 0)
+      .add(() => {
+        setCrossing({ to: "automation", color, ink, dim, at: X });
+        router.push("/automation", { scroll: false });
+      }, DOWN * CROSS_S);
+    return true;
+  });
+
   // A new pick in Orbit: the labels on the ring roll over; in List the row under the pointer.
   useEffect(() => {
     if (braces.current && view === "grid" && !reduced()) gsap.fromTo(braces.current.children, { scaleY: 0.7 }, { scaleY: 1, duration: 0.9, ease: "elastic.out(1, 0.45)", transformOrigin: "50% 50%" });
@@ -977,7 +1092,7 @@ export function Home() {
       if (view === "grid") gsap.from(q("[data-grid-text]"), { yPercent: 110, duration: 1, stagger: 0.06, ease: "expo.out", delay: 0.4 });
       if (turns(view)) {
         // fromTo: a second switch while they rise must not take the half-way place for the end.
-        gsap.fromTo(q("[data-orbit-text] [data-roll]"), { yPercent: 110 }, { yPercent: 0, duration: 1, stagger: 0.04, ease: "expo.out", delay: 0.5, overwrite: true });
+        gsap.fromTo(q("[data-orbit-text] [data-roll]"), { yPercent: 110 }, { yPercent: 0, duration: 1, stagger: 0.04, ease: "expo.out", delay: live.current.cross ? 1 : 0.5, overwrite: true });
       }
     },
     { scope: root, dependencies: [view], revertOnUpdate: false },
@@ -1010,13 +1125,16 @@ export function Home() {
   const rowOn = phone ? sel : hover;
 
   return (
-    <div ref={root} className="relative h-svh overflow-clip bg-white select-none [&[data-dragging]]:cursor-grabbing [&[data-dragging]_*]:pointer-events-none" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
+    <div ref={root} style={side ? ({ "--grey": (came ?? workflows[0]).dim, color: (came ?? workflows[0]).ink } as CSSProperties) : undefined} className="relative h-svh overflow-clip bg-white select-none [&[data-dragging]]:cursor-grabbing [&[data-dragging]_*]:pointer-events-none" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
       <div data-hide>
-        <Nav current="work" giant />
+        <Nav current="work" giant cross={cross} />
       </div>
 
+      {/* The Automation side's colour, which comes out of the switch and goes back into it. */}
+      <div ref={flood} aria-hidden className="pointer-events-none absolute inset-0" style={{ zIndex: 1, background: (came ?? workflows[0]).color, clipPath: came ? undefined : "circle(0px)" }} />
+
       {/* The wordmark, set huge and cropped by the top edge. */}
-      <h1 data-wordmark data-hide className="absolute origin-top-left font-bold leading-none tracking-[-0.055em]" style={phone ? { left: 12, top: -4, fontSize: 76, zIndex: 41, scale: ring ? "1" : "0.29", translate: ring ? "0 0" : "4px 22px", transformOrigin: "0 0", transition: "scale 0.9s cubic-bezier(0.16,1,0.3,1), translate 0.9s cubic-bezier(0.16,1,0.3,1)" } : { left: v(14), top: v(-18), fontSize: v(168), zIndex: 41 }}>
+      <h1 data-wordmark data-hide className="absolute origin-top-left font-bold leading-none tracking-[-0.055em]" style={phone ? { left: 12, top: -4, fontSize: 76, zIndex: 41, scale: ring || side ? "1" : "0.29", translate: ring || side ? "0 0" : "4px 22px", transformOrigin: "0 0", transition: "scale 0.9s cubic-bezier(0.16,1,0.3,1), translate 0.9s cubic-bezier(0.16,1,0.3,1)" } : { left: v(14), top: v(-18), fontSize: v(168), zIndex: 41 }}>
         <span aria-hidden className="flex">
           {"marn".split("").map((c, i) => (
             <span key={i} className="mask" style={{ overflowClipMargin: "0.3em" }}>
@@ -1028,12 +1146,12 @@ export function Home() {
       </h1>
 
       {/* The ring: its back under the logo, its front half over it; the loader draws the progress stroke. */}
-      <svg ref={(el) => void (hz.current.svg = el)} data-track aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" style={{ zIndex: 5, opacity: ring ? 1 : 0, transition: "opacity 0.6s" }}>
-        <path ref={(el) => void (hz.current.back = el)} fill="none" stroke="#000" strokeWidth={1} pathLength={1} vectorEffect="non-scaling-stroke" />
+      <svg ref={(el) => void (hz.current.svg = el)} data-track aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" style={{ zIndex: 5, opacity: ring || side ? 1 : 0, transition: "opacity 0.6s" }}>
+        <path ref={(el) => void (hz.current.back = el)} fill="none" stroke="currentColor" strokeWidth={1} pathLength={1} vectorEffect="non-scaling-stroke" />
         <path ref={(el) => void (hz.current.prog = el)} fill="none" stroke="#000" strokeWidth={1.5} pathLength={1} strokeDasharray="0 1" opacity={0} vectorEffect="non-scaling-stroke" />
       </svg>
-      <svg data-track aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" style={{ zIndex: view === "gyroscope" ? 35 : 21, opacity: ring ? 1 : 0, transition: "opacity 0.6s" }} viewBox={undefined}>
-        <path ref={(el) => void (hz.current.front = el)} fill="none" stroke="#000" strokeWidth={1} pathLength={1} vectorEffect="non-scaling-stroke" />
+      <svg data-track aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" style={{ zIndex: view === "gyroscope" ? 35 : 21, opacity: ring || side ? 1 : 0, transition: "opacity 0.6s" }} viewBox={undefined}>
+        <path ref={(el) => void (hz.current.front = el)} fill="none" stroke="currentColor" strokeWidth={1} pathLength={1} vectorEffect="non-scaling-stroke" />
       </svg>
 
       {/* The far end of the spiral: plain dots, moved by transform alone, that carry it on down to nothing. */}
@@ -1065,9 +1183,9 @@ export function Home() {
           top: 0,
           width: phone ? "calc(var(--pm, 1px) * 124)" : v(238),
           translate: "-50% -50%",
-          opacity: view === "orbit" ? 1 : 0,
+          opacity: view === "orbit" && !side ? 1 : 0, // the discs cross where it stands
           scale: view === "orbit" ? "1" : "0.6",
-          transition: "opacity 0.7s, scale 1s cubic-bezier(0.16,1,0.3,1)",
+          transition: `opacity ${side ? 0.25 : 0.7}s, scale 1s cubic-bezier(0.16,1,0.3,1)`,
         }}
       >
         <TypeRings time={time} className="block w-full" />
@@ -1080,7 +1198,7 @@ export function Home() {
           <svg className="spin-slow absolute" style={round(phone ? 34 : 60)}>
             <circle cx="50%" cy="50%" r="49.8%" fill="none" stroke="#000" strokeDasharray="2 7" />
           </svg>
-          <div ref={dot} className={`absolute ${view === "orbit" ? "spin" : ""}`} style={round(phone ? 18 : 32)}>
+          <div ref={dot} className={`absolute ${view === "orbit" ? "spin" : ""}`} style={{ ...round(phone ? 18 : 32) }}>
             <span className="absolute left-1/2 top-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black" />
           </div>
         </div>
@@ -1211,11 +1329,11 @@ export function Home() {
               <div key={pr.slug} data-cell className="aspect-square self-center justify-self-center" style={{ width: phone ? "72%" : "100%", maxHeight: "100%" }} />
             ))}
           </div>
-          <div ref={braces} aria-hidden className="pointer-events-none absolute inset-0" style={{ zIndex: 31 }}>
+          <div ref={braces} data-grid aria-hidden className="pointer-events-none absolute inset-0" style={{ zIndex: 31 }}>
             <Brace side="l" className="absolute left-0 top-0" />
             <Brace side="r" className="absolute left-0 top-0" />
           </div>
-          <div className="t-small absolute" style={phone ? { left: 16, bottom: 72, zIndex: 42, fontSize: 14 } : { left: v(20), top: "50%", translate: "0 -50%", zIndex: 42 }}>
+          <div data-grid className="t-small absolute" style={phone ? { left: 16, bottom: 72, zIndex: 42, fontSize: 14 } : { left: v(20), top: "50%", translate: "0 -50%", zIndex: 42 }}>
             <p className="mask font-bold">
               <span data-grid-text key={lit}>
                 <span className="roll-in">{projects[lit].title}</span>
@@ -1228,7 +1346,7 @@ export function Home() {
             </p>
           </div>
           {!phone && (
-            <p className="t-small t-grey mask absolute left-1/2 -translate-x-1/2" style={{ bottom: v(20), zIndex: 42 }}>
+            <p data-grid className="t-small t-grey mask absolute left-1/2 -translate-x-1/2" style={{ bottom: v(20), zIndex: 42 }}>
               <span data-grid-text>Click a project to open</span>
             </p>
           )}
@@ -1299,7 +1417,7 @@ export function Home() {
       )}
 
       {/* ---------------- The view switch, set to the width of the wordmark above it (along the bottom on a phone), and the small print. */}
-      <div data-hide className="absolute flex justify-between leading-[1.25]" style={phone ? { left: 16, right: 16, bottom: 22, zIndex: 44, fontSize: 14 } : { left: v(20), top: v(138), width: v(386), minWidth: "max-content", gap: "0.5em", zIndex: 44, fontSize: "max(12px, calc(var(--v) * 16))" }} role="group" aria-label="View">
+      <div data-hide data-views className="absolute flex justify-between leading-[1.25]" style={phone ? { left: 16, right: 16, bottom: 22, zIndex: 44, fontSize: 14 } : { left: v(20), top: v(138), width: v(386), minWidth: "max-content", gap: "0.5em", zIndex: 44, fontSize: "max(12px, calc(var(--v) * 16))" }} role="group" aria-label="View">
         {VIEWS.map((w) => (
           <button
             key={w}
@@ -1316,6 +1434,11 @@ export function Home() {
           </button>
         ))}
       </div>
+      {!phone && (
+        <div data-hide data-stay className="t-small absolute" style={{ left: v(20), bottom: v(24), zIndex: 44 }}>
+          <Switch on={side} cross={cross} />
+        </div>
+      )}
       {!phone && (
         <p data-hide className="t-small absolute" style={{ right: v(20), bottom: v(24), zIndex: 44 }}>
           <span className="mask">

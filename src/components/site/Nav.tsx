@@ -2,8 +2,10 @@
 
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ProjectCircle } from "@/components/ProjectCircle";
+import { Switch } from "@/components/site/Switch";
 import { TLink } from "@/components/site/Transition";
 import { contactEmail, projects } from "@/data/projects";
 import { LINKS, reduced, useManilaTime, v } from "@/lib/site";
@@ -24,8 +26,9 @@ const Rise = ({ children }: { children: React.ReactNode }) => (
  * Contact right. It stays on screen and gains a white ground once the page scrolls under it.
  * On a phone it is the wordmark and a Menu button that opens frame 13's sheet.
  */
-export function Nav({ current, giant = false }: { current: Page; giant?: boolean }) {
+export function Nav({ current, giant = false, cross }: { current: Page; giant?: boolean; cross?: (from: Element) => boolean }) {
   const time = useManilaTime();
+  const automation = usePathname().startsWith("/automation");
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const sheet = useRef<HTMLDivElement>(null);
@@ -75,11 +78,11 @@ export function Nav({ current, giant = false }: { current: Page; giant?: boolean
     else if (t.progress() > 0) t.timeScale(1.8).reverse();
   }, [open]);
 
-  const tone = (p: Page) => (p === current ? "font-bold" : "t-grey hover:text-black");
+  const tone = (p: Page) => (p === current ? "font-bold" : "t-grey hover:text-current");
 
   return (
     <>
-      <header className={`fixed inset-x-0 top-0 t-small ${open ? "z-[50]" : "z-40"}`} style={{ height: "max(56px, calc(var(--v) * 64))" }}>
+      <header className={`fixed inset-x-0 top-0 t-small ${open ? "z-[50] text-black" : "z-40"}`} style={{ height: "max(56px, calc(var(--v) * 64))" }}>
         <div aria-hidden className={`absolute inset-0 bg-white transition-opacity duration-500 ${scrolled && !open ? "opacity-100" : "opacity-0"}`} />
         {/* Desktop */}
         <nav aria-label="Main" className="relative h-full max-md:hidden">
@@ -116,7 +119,7 @@ export function Nav({ current, giant = false }: { current: Page; giant?: boolean
         </div>
       </header>
 
-      <div id="menu-sheet" ref={sheet} className="invisible fixed inset-0 z-[45] flex flex-col bg-white md:hidden" style={{ padding: "112px 16px 24px" }} aria-hidden={!open} inert={!open}>
+      <div id="menu-sheet" ref={sheet} className="invisible fixed inset-0 z-[45] flex flex-col bg-white text-black [--grey:#a3a3a3] md:hidden" style={{ padding: "112px 16px 24px" }} aria-hidden={!open} inert={!open}>
         <nav aria-label="Menu" className="flex flex-col">
           {(
             [
@@ -152,9 +155,10 @@ export function Nav({ current, giant = false }: { current: Page; giant?: boolean
             </TLink>
           ))}
         </div>
-        <p className="t-grey mt-6 tabular-nums" style={{ fontSize: 14 }}>
-          Manila {time}
-        </p>
+        <div className="mt-6 flex items-center justify-between" style={{ fontSize: 14 }}>
+          <Switch on={automation} cross={cross} onNavigate={() => setOpen(false)} />
+          <p className="t-grey tabular-nums">Manila {time}</p>
+        </div>
       </div>
     </>
   );

@@ -494,7 +494,7 @@ body {
   transition: background-size 0.5s var(--ease-arrive), color 0.3s;
   padding-bottom: 1px;
 }
-.u-draw:hover, .u-draw:focus-visible, .u-draw[aria-current="page"] { background-size: 100% 1px; }
+.u-draw:hover, .u-draw:focus-visible, .u-draw[aria-current] { background-size: 100% 1px; }
 
 /* Project discs: colour only where the eye is. */
 .disc {
@@ -582,3 +582,177 @@ html:not([data-intro]) .loader { display: none; }
 @keyframes nudge-down { 0%, 55%, 100% { translate: 0 0; } 28% { translate: 0 3px; } }
 .nudge-down { animation: nudge-down 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .nudge-down { animation: none; } }
+
+/* ------------------------------------------------------------------ Automation */
+
+/* The ground comes from the picked workflow, and the bars at the top and the foot take the ground of the section they lie on. */
+.auto { font-size: max(14px, calc(var(--v) * 15)); line-height: 1.45; transition: background-color 0.6s var(--ease-arrive), color 0.6s; }
+.auto > header:not(.z-\[50\]) { color: var(--ink); }
+.auto > header > [aria-hidden] { background: var(--ground); transition-property: opacity, background-color; }
+.auto [data-over] { transition: background-color 0.6s var(--ease-arrive), color 0.6s; }
+.auto-part { padding: calc(var(--v) * 110) calc(var(--v) * 20); }
+.auto-lede { max-width: 44em; margin-top: 1em; }
+.auto h3, .auto h4, .auto-h3 { font-weight: 700; font-size: max(17px, calc(var(--v) * 19)); line-height: 1.25; letter-spacing: -0.015em; }
+.auto h3.auto-h3 { margin-top: calc(var(--v) * 84); font-size: max(22px, calc(var(--v) * 30)); letter-spacing: -0.03em; }
+.status { display: inline-block; width: max-content; border-radius: 6px; padding: 0.2em 0.6em; box-shadow: inset 0 0 0 1px currentColor; font-weight: 700; font-size: max(12px, calc(var(--v) * 13)); }
+.status[data-built] { background: currentColor; }
+.status[data-built]::first-line { color: var(--ground); }
+
+/* The first screen: the six workflows as a list whose third line is the one Home draws. */
+.first { position: relative; height: 100svh; min-height: 620px; }
+.first-intro { position: absolute; left: calc(50% + var(--v) * 40); top: calc(var(--v) * 58); width: max(300px, calc(var(--v) * 340)); font-size: max(12px, calc(var(--v) * 13)); line-height: 1.3; }
+.first-intro a { display: inline-block; margin-top: 0.8em; }
+.first-foot { display: flex; align-items: flex-end; justify-content: space-between; font-size: max(12px, calc(var(--v) * 13)); line-height: 1.25; }
+.first > .first-foot { position: absolute; inset: auto calc(var(--v) * 20) calc(var(--v) * 24); }
+.pick { position: absolute; left: calc(var(--v) * 20); right: calc(var(--v) * 20); top: calc(50% - var(--v) * 130); }
+.pick li { position: relative; height: max(44px, calc(var(--v) * 66)); }
+.pick i { position: absolute; inset: 0 0 auto; height: 1px; background: currentColor; }
+.pick > i { inset: auto 0 0; }
+.pick-row { display: grid; grid-template-columns: 1.34fr 1fr 1.1fr max(112px, calc(var(--v) * 124)); column-gap: calc(var(--v) * 28); align-items: center; height: 100%; line-height: 1.25; }
+.pick-row > :last-child { justify-self: end; }
+.pick-head { position: absolute; inset: auto 0 100%; height: auto; padding-bottom: 0.7em; font-size: max(12px, calc(var(--v) * 13)); }
+.pick b { font-size: max(16px, calc(var(--v) * 25)); line-height: 1.2; letter-spacing: -0.025em; }
+.pick .u-draw, .auto-bar .u-draw { background-size: 0 2px; padding-bottom: 2px; }
+.pick a:is(:hover, [aria-current]) .u-draw, .auto-bar a:is(:hover, [aria-current]) .u-draw { background-size: 100% 2px; }
+
+/* The six names stay in reach at the foot of the screen while one of them is being read. */
+.auto-bar { position: fixed; inset: auto 0 0; z-index: 39; height: var(--bar); background: var(--ground); color: var(--ink); transition: translate 0.5s var(--ease-arrive), background-color 0.4s, color 0.4s; }
+.auto-bar[data-off] { translate: 0 100%; }
+.auto-bar ul { display: flex; gap: max(20px, calc(var(--v) * 28)); height: 100%; padding: 0 calc(var(--v) * 20); overflow-x: auto; scrollbar-width: none; }
+.auto-bar a { display: flex; align-items: center; height: 100%; white-space: nowrap; }
+.auto-bar [aria-current] { font-weight: 700; }
+
+.flow-head { display: grid; grid-template-columns: 1.6fr 1fr; gap: calc(var(--v) * 60); margin-bottom: calc(var(--v) * 64); font-size: max(15px, calc(var(--v) * 17)); }
+.flow-head > div > * { max-width: 42em; }
+.flow-head .case-h2 { max-width: 16em; }
+.flow-head p { margin-top: 0.6em; }
+.flow-head .case-h2 + p { margin-top: 1.1em; }
+.flow-head .status { margin-top: 1.4em; }
+.flow-head dl { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--v) * 28); align-content: start; padding-top: 0.4em; font-size: max(14px, calc(var(--v) * 14)); }
+.flow-head dt { font-weight: 700; font-size: max(16px, calc(var(--v) * 18)); }
+
+/* A diagram at the Figma file's own measures: --f is one of its px. */
+.stage-box { container-type: inline-size; }
+.stage { --f: min(calc(100cqw / 1488), 1.3px); position: relative; width: calc(var(--f) * 1488); margin-inline: auto; }
+.node { display: flex; flex-direction: column; height: 100%; overflow: clip; border-radius: calc(var(--f) * 10); background: #fff; color: #16181d; font-size: max(11.5px, calc(var(--f) * 14)); line-height: 1.42; }
+.node-kind { padding: calc(var(--f) * 9) calc(var(--f) * 16); font-weight: 700; font-size: max(11.5px, calc(var(--f) * 13)); line-height: 1.38; }
+.node-body { display: flex; flex: 1; flex-direction: column; gap: calc(var(--f) * 5); padding: calc(var(--f) * 10) calc(var(--f) * 16); }
+.node h3 { font-size: calc(var(--f) * 18); line-height: 1.25; }
+.node pre { border-radius: calc(var(--f) * 6); background: #f1f2f5; padding: calc(var(--f) * 8) calc(var(--f) * 10); font: calc(var(--f) * 12) / 1.5 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; }
+.node-tools { display: flex; align-items: center; gap: calc(var(--f) * 8); margin-top: auto; color: #535966; font-weight: 500; font-size: max(11px, calc(var(--f) * 12.5)); line-height: 1.2; }
+.node-icons { display: flex; flex: none; gap: 0.3em; }
+.node-icons > span { display: grid; place-items: center; min-width: 1.8em; height: 1.8em; padding: 0 0.3em; border-radius: 0.45em; background: #fff; box-shadow: inset 0 0 0 1px #d5d9e0; }
+.node-icons img { width: auto; height: 1.2em; max-width: 2.4em; object-fit: contain; }
+.flow-labels { font-weight: 700; font-size: max(11.5px, calc(var(--f) * 13)); line-height: 1.38; white-space: nowrap; }
+.flow-evidence { font-size: max(12px, calc(var(--f) * 14)); }
+.auto .flow-evidence h3 { font-size: max(12px, calc(var(--f) * 13)); letter-spacing: 0; }
+.flow-figure { margin: 0.1em 0 0.12em; font-weight: 700; font-size: max(30px, calc(var(--f) * 40)); line-height: 1.15; letter-spacing: -0.04em; }
+.flow-source { position: relative; display: inline-block; margin-top: 0.5em; font-size: max(12px, 0.92em); line-height: 1.35; text-decoration: underline; text-underline-offset: 0.2em; }
+.flow-source::after { content: ""; position: absolute; inset: -12px 0; }
+.flow-source:hover { text-decoration-thickness: 2px; }
+
+.run { display: grid; grid-template-columns: 1fr 4fr; gap: calc(var(--v) * 60); margin-top: calc(var(--v) * 72); }
+.run ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--v) * 60); }
+
+.made { display: flex; align-items: flex-start; gap: 14px; }
+.made .node-icons { padding-top: 0.15em; font-size: 1.25em; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px calc(var(--v) * 40); margin-top: calc(var(--v) * 64); }
+.stats dt { font-weight: 700; font-size: max(40px, calc(var(--v) * 68)); line-height: 1.1; letter-spacing: -0.05em; white-space: nowrap; }
+.stats dd { max-width: 22em; margin-top: 0.5em; }
+.examples { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px calc(var(--v) * 40); margin-top: calc(var(--v) * 32); }
+.examples li { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+.examples blockquote { border-radius: 16px 16px 16px 4px; padding: 18px 20px; font-size: max(15px, calc(var(--v) * 18)); line-height: 1.4; }
+.examples h4 { margin: 18px 0 4px; }
+.built { display: grid; gap: 0; margin-top: calc(var(--v) * 40); border-bottom: 1px solid var(--hair); }
+.built a { display: grid; grid-template-columns: 1fr 1fr; gap: 4px calc(var(--v) * 28); border-top: 1px solid var(--hair); padding: 18px 0; }
+.built b { font-size: max(17px, calc(var(--v) * 22)); letter-spacing: -0.02em; line-height: 1.25; }
+.built a:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+
+.case-grid { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: calc(var(--v) * 60); margin-top: calc(var(--v) * 60); }
+.case-grid p { max-width: 30em; margin-top: 0.4em; }
+.auto .big { margin-top: 0.12em; font-weight: 700; font-size: max(40px, calc(var(--v) * 64)); line-height: 1.12; letter-spacing: -0.05em; }
+.change { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--v) * 28); }
+.change i { display: block; height: 12px; margin: 6px 0 12px; box-shadow: inset 0 0 0 1px currentColor; transform-origin: 0 50%; }
+.change i[data-after] { background: currentColor; }
+.auto-pill { width: max-content; margin-top: 22px; padding: 0 24px; background: #000; color: #fff; }
+.auto-pill:hover { background: #fff; color: #000; }
+.build { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: calc(var(--v) * 60); margin-top: calc(var(--v) * 72); }
+.build dt { font-weight: 700; }
+.build dd { max-width: 34em; margin-top: 0.4em; }
+.build .node-icons { flex-wrap: wrap; margin: 0.2em 0 0.7em; font-size: 1.15em; }
+.level svg { display: inline-block; width: 26px; height: 14px; margin-right: 8px; vertical-align: -1px; }
+
+.faults { width: 100%; margin: calc(var(--v) * 48) 0 calc(var(--v) * 24); border-collapse: collapse; text-align: left; }
+.faults :is(th, td) { width: 25%; padding: 16px calc(var(--v) * 28) 16px 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
+.faults thead th { color: var(--grey); font-weight: 500; }
+.faults thead [data-on] { color: inherit; font-weight: 700; }
+.faults tbody th { font-weight: 700; font-size: max(16px, calc(var(--v) * 18)); line-height: 1.3; letter-spacing: -0.015em; }
+
+.auto-next { padding-bottom: calc(var(--v) * 24 + var(--bar)); }
+.auto-next > a { display: block; width: fit-content; margin-left: -0.05em; font-weight: 700; font-size: calc(var(--v) * 150); line-height: 1.1; letter-spacing: -0.05em; }
+.auto-next .first-foot { margin-top: calc(var(--v) * 90); }
+
+/* Where the diagram would be too small to read, its line stands up, and what branches off is set in. */
+.flow { --f: 1px; }
+.flow > li { position: relative; padding-bottom: 22px; }
+.flow > li:last-child { padding-bottom: 0; }
+.flow > li:not(:last-child)::before { content: ""; position: absolute; left: 20px; top: 0; bottom: 0; width: 1.5px; background: currentColor; }
+.flow > li[data-side] { padding-left: 48px; }
+.flow > li[data-side]::after { content: ""; position: absolute; left: 20px; top: 48px; width: 28px; height: 1.5px; background: currentColor; }
+.flow .node { position: relative; height: auto; font-size: 15px; }
+.flow .node-kind { font-size: 13px; }
+.flow .node-tools { padding-top: 6px; font-size: 13.5px; }
+.flow-routes { position: relative; margin: 10px 0 0 40px; font-size: 14px; line-height: 1.4; }
+.flow > li[data-side] .flow-routes { margin-left: 4px; }
+.flow-routes svg { display: inline-block; width: 16px; height: 10px; vertical-align: 0; }
+.flow + .flow-evidence { --f: 1px; max-width: 420px; margin-top: 44px; font-size: 15px; }
+
+@media (max-width: 1279px) {
+  .auto-part { padding: 88px max(16px, calc(var(--v) * 20)); }
+  .pick { top: max(190px, 32%); }
+  .pick li { height: auto; }
+  .pick-row { min-height: 52px; padding: 9px 0; }
+  .pick-head { min-height: 0; }
+  .flow-head, .run, .case-grid, .build { grid-template-columns: 1fr; gap: 32px; margin-bottom: 0; }
+  .flow-head { margin-bottom: 44px; }
+  .flow { max-width: 620px; }
+  .run ol { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .case-grid, .build, .run { margin-top: 44px; }
+  .stats { grid-template-columns: 1fr 1fr; margin-top: 40px; }
+  .auto h3.auto-h3 { margin-top: 64px; }
+  .auto-next { padding-bottom: calc(24px + var(--bar)); }
+}
+@media (max-width: 767px) {
+  .auto { font-size: 15px; }
+  .auto-part { padding: 72px 16px; }
+  .auto-next { padding-bottom: calc(24px + var(--bar)); }
+  .first { height: auto; min-height: 100svh; padding: 92px 16px 24px; }
+  .first-intro { position: static; width: auto; font-size: 15px; line-height: 1.35; }
+  .first-intro p + p { margin-top: 4px; }
+  .pick { position: relative; inset: auto; margin: 32px 0 40px; }
+  .pick-head { display: none; }
+  .pick-row { grid-template-columns: 1fr auto; gap: 4px 12px; padding: 13px 0; }
+  .pick b { font-size: 19px; }
+  .pick-row > :nth-child(2) { grid-row: 2; font-size: 14px; }
+  .pick-row > :nth-child(3) { display: none; }
+  .pick-row > :last-child { align-self: start; }
+  .first > .first-foot { position: static; }
+  .first-foot { flex-wrap: wrap; gap: 14px; font-size: 14px; }
+  .auto-bar ul { padding: 0 16px; }
+  .run ol, .examples, .built a { grid-template-columns: 1fr; }
+  .stats { gap: 28px 20px; }
+  .stats dt { font-size: 38px; }
+  .examples { margin-top: 24px; }
+  .made { flex-direction: column; gap: 8px; }
+  .auto-next > a { font-size: calc(var(--m) * 54); }
+  .auto-next .first-foot { margin-top: 56px; }
+  .auto-pill { width: 100%; }
+  .faults :is(tr, td, tbody) { display: block; width: auto; }
+  .faults thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .faults tr { padding: 18px 0; border-bottom: 1px solid var(--hair); }
+  .faults tbody th { display: block; width: auto; padding: 0 0 6px; border: 0; }
+  .faults td { display: grid; grid-template-columns: 124px 1fr; column-gap: 14px; padding: 4px 0; border: 0; }
+  .faults td::before { content: attr(data-label); color: var(--grey); }
+}
+@keyframes appear { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .auto { animation: appear 0.3s; } .auto, .auto [data-over], .auto-bar { transition: none; } }

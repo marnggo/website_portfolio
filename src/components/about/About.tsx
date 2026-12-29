@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Nav } from "@/components/site/Nav";
+import { Switch } from "@/components/site/Switch";
 import { isCovering, onReveal } from "@/components/site/Transition";
 import { useManilaTime } from "@/lib/site";
 import { Action, Art, BAND_H, bandX, CONTROLS, CROP, Field, Horizon, Meter, PHONE_U, S, SKILLS, WAVE_W } from "@/components/sections/Skills";
@@ -377,9 +378,10 @@ export function About({ className }: { className: string }) {
               Based in the Philippines, working in any time zone
             </p>
           </div>
-          <p data-endcol className="text-right text-black/45" style={{ ...small, marginTop: phone ? m(48) : u(72) }}>
-            © 2026 marn
-          </p>
+          <div data-endcol className="flex items-center justify-between" style={{ ...small, marginTop: phone ? m(48) : u(72) }}>
+            <Switch on={false} />
+            <span className="text-black/45">© 2026 marn</span>
+          </div>
         </footer>
       </main>
     </div>

@@ -18,11 +18,13 @@ export const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matc
 
 const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Manila", hour: "2-digit", minute: "2-digit" });
 
+let lastTime = ""; // a page opened by a link starts with the time the last one showed
+
 /** Local time in Manila, set after mount (the server's clock would not match) and kept to the minute. */
 export function useManilaTime() {
-  const [time, setTime] = useState("");
+  const [time, setTime] = useState(lastTime);
   useEffect(() => {
-    const tick = () => setTime(clock.format(new Date()));
+    const tick = () => setTime((lastTime = clock.format(new Date())));
     tick();
     const id = setInterval(tick, 10_000);
     return () => clearInterval(id);
